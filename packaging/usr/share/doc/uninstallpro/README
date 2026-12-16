@@ -1,0 +1,14 @@
+UninstallPro 3.0
+
+Liste les paquets APT/dpkg et permet leur suppression ou leur purge via
+pkexec et apt-get. Les paquets peuvent comprendre des composants système.
+Avant confirmation, vérifiez attentivement la simulation APT et ses dépendances.
+La purge retire les fichiers de configuration système connus de dpkg ; elle
+ne supprime pas les fichiers personnels, réglages dans le dossier utilisateur,
+ni tous les résidus éventuels. Les applications Snap, Flatpak, AppImage,
+installées manuellement ou via pip ne sont pas prises en charge.
+Les tailles sont des estimations issues de dpkg. Authentification administrateur
+et agent graphique polkit nécessaires. Sauvegardez vos données importantes.
+
+La vue Applications utilise les raccourcis .desktop fournis par les paquets.
+La marque APT « manuel » peut inclure des paquets du système préinstallés.
