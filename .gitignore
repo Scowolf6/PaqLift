@@ -1,0 +1,12 @@
+*.deb
+dist/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.coverage
+*.bundle
+.env
+.env.*
+.idea/
+.vscode/

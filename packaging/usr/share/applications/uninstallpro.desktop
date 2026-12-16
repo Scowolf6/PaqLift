@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=UninstallPro
-Comment=Rechercher et désinstaller des paquets APT
-Exec=uninstallpro
-Icon=uninstallpro
-Terminal=false
-Categories=System;Settings;PackageManager;
-Keywords=apt;paquet;désinstaller;nettoyer;
