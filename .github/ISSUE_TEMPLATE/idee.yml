@@ -1,0 +1,20 @@
+name: Proposer une amélioration
+description: Expliquer un besoin ou un parcours à simplifier
+title: "[Idée] "
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Quelle tâche voulez-vous accomplir ?
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Quel changement serait utile ?
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Comment vérifier le résultat, y compris au clavier ?

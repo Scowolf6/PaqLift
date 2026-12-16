@@ -1,0 +1,140 @@
+"""Parcours Qt hors écran, sans autorisation ni retrait réel."""
+import csv
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"src"))
+from PyQt5.QtCore import Qt, QSettings, QPoint
+from PyQt5.QtTest import QTest
+from PyQt5.QtWidgets import QApplication, QDialog
+from paqlift import application, Window, Review, simulate, demo_catalogue
+from dialogs import write_csv
+
+APP = QApplication.instance() or application()
+
+
+class Interface(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.prefs = QSettings(str(Path(self.temp.name)/"qa.ini"), QSettings.IniFormat)
+        self.w = Window(True, settings=self.prefs)
+        self.w.show()
+        self.w.activateWindow()
+        QTest.qWait(20)
+
+    def tearDown(self):
+        self.w.close()
+        APP.processEvents()
+        self.temp.cleanup()
+
+    def test_focus_search_and_reset(self):
+        QTest.keyClick(self.w, Qt.Key_F, Qt.ControlModifier)
+        self.assertTrue(self.w.search.hasFocus())
+        QTest.keyClicks(self.w.search, "vlc")
+        QTest.qWait(180)
+        self.assertEqual(self.w.current().key, "vlc")
+        self.assertEqual(len(self.w.model.rows), 1)
+        self.w.search.setText("aucuntruc")
+        QTest.qWait(180)
+        self.assertFalse(self.w.targets())
+        self.w.recover.click()
+        QTest.qWait(180)
+        self.assertEqual(len(self.w.model.rows), 8)
+
+    def test_check_by_mouse_and_keyboard(self):
+        view = self.w.list
+        QTest.mouseClick(view.viewport(), Qt.LeftButton, pos=QPoint(25, 30))
+        self.assertEqual(self.w.model.marked, {"blender"})
+        QTest.keyClick(view, Qt.Key_Down)
+        QTest.keyClick(view, Qt.Key_Space)
+        self.assertEqual(len(self.w.model.marked), 2)
+        QTest.keyClick(view, Qt.Key_A, Qt.ControlModifier)
+        self.assertEqual(len(self.w.model.marked), 8)
+        self.w.clear_marks()
+        self.assertFalse(self.w.model.marked)
+
+    def test_switches_and_sort(self):
+        self.w.reduced = True
+        self.w.sorter.setCurrentIndex(1)
+        self.assertEqual(self.w.model.rows[0].key, "blender")
+        self.w.nav[6].click()
+        self.assertEqual(len(self.w.model.rows), 2)
+        self.w.all.click()
+        self.w.nav[7].click()
+        self.assertFalse(self.w.model.marked)
+        self.assertFalse(self.w.detail.purge.isEnabled())
+        self.assertTrue(self.w.detail.purge.isChecked())
+        self.w.nav[0].click()
+        self.assertFalse(self.w.detail.purge.isChecked())
+        self.assertIsNone(self.w.anim)
+
+    def test_small_window_zoom_and_contrast(self):
+        self.w.resize(800, 600)
+        APP.processEvents()
+        self.assertTrue(self.w.more.isVisible())
+        self.assertFalse(self.w.panel.isVisible())
+        self.w.menu.click()
+        self.assertTrue(self.w.rail.isVisible())
+        self.w.nav[4].click()
+        self.assertTrue(self.w.work.isVisible())
+        self.w.theme = "contraste"
+        self.w.zoom = 2
+        self.w.save_settings()
+        APP.processEvents()
+        self.assertEqual(self.prefs.value("zoom", type=int), 200)
+        self.w.scale(0)
+        self.assertEqual(self.w.zoom, 1)
+        self.w.toggle_theme()
+        self.assertEqual(self.w.theme, "clair")
+
+    def test_demo_cannot_execute(self):
+        with patch("transaction.apply") as apply:
+            self.w.execute("purge", "", ["blender"])
+            apply.assert_not_called()
+        preview = Review(self.w, self.w.data, simulate(self.w.data, ["blender"]), False, False)
+        self.assertFalse(preview.approvable)
+        self.assertFalse(hasattr(preview, "confirm"))
+
+    def test_confirmation_is_opt_in(self):
+        data = demo_catalogue()
+        plan = simulate(data, ["blender"])
+        data.demo = False
+        review = Review(self.w, data, plan, False, False)
+        self.assertFalse(review.confirm.isEnabled())
+        review.agree.click()
+        self.assertTrue(review.confirm.isEnabled())
+        self.assertFalse(Review(self.w, data, plan, False, True).approvable)
+
+    def test_async_simulation(self):
+        with patch("paqlift.Review.exec_", return_value=QDialog.Rejected) as show:
+            self.w.detail.preview.click()
+            for _ in range(80):
+                QTest.qWait(15)
+                if self.w.job is None:
+                    break
+            self.assertIsNone(self.w.job)
+            show.assert_called_once()
+            self.assertTrue(self.w.list.isEnabled())
+
+    def test_export(self):
+        dest = Path(self.temp.name)/"test.csv"
+        self.w.model.rows[0].summary = "=NOT_A_FORMULA()"
+        write_csv(dest, self.w.model.rows)
+        with dest.open(encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.reader(f, delimiter=";"))
+            self.assertEqual(len(rows), 9)
+            self.assertEqual(rows[1][1], "blender")
+            self.assertTrue(rows[1][-1].startswith("'="))
+
+    def test_rapid_navigation(self):
+        for i in range(8):
+            self.w.activate_group(i)
+            QTest.qWait(4)
+        QTest.qWait(200)
+        self.assertIsNone(self.w.anim)
+        self.assertEqual(self.w.group, 7)

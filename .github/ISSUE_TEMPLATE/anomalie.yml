@@ -1,0 +1,36 @@
+name: Signaler un problème
+description: Décrire une anomalie reproductible ou une difficulté d’accessibilité
+title: "[Anomalie] "
+body:
+  - type: markdown
+    attributes:
+      value: "Pour un problème de sécurité, consultez SECURITY.md. Masquez toute donnée personnelle."
+  - type: input
+    id: versions
+    attributes:
+      label: Distribution, bureau et version de PaqLift
+      placeholder: Ubuntu 24.04, GNOME, PaqLift 4.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode utilisé
+      options:
+        - Démonstration
+        - Lecture seule
+        - Installation normale
+        - Construction du paquet
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire le problème
+      description: Préférez une reproduction en mode démonstration.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Résultat observé et résultat attendu
+    validations:
+      required: true

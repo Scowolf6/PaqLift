@@ -1,0 +1,256 @@
+"""Composants Qt. Les lecteurs d’écran disposent aussi de texte pour les éléments peints."""
+from PyQt5.QtCore import Qt, QSize, QRect, QAbstractListModel, QEvent, pyqtSignal
+from PyQt5.QtGui import QPainter, QPen, QColor, QFontMetrics, QFont
+from PyQt5.QtWidgets import (QLabel, QFrame, QPushButton, QHBoxLayout, QVBoxLayout, QStyle,
+                             QStyledItemDelegate, QScrollArea, QSizePolicy)
+
+from catalogue import size
+from style import glyph, app_pixmap
+
+
+def layout(parent=None, horizontal=False, margin=0, spacing=10):
+    box = (QHBoxLayout if horizontal else QVBoxLayout)(parent)
+    box.setContentsMargins(*(margin if isinstance(margin, tuple) else (margin,)*4))
+    box.setSpacing(spacing)
+    return box
+
+
+def frame(name="card"):
+    obj = QFrame()
+    obj.setObjectName(name)
+    return obj
+
+
+def rule():
+    out = frame("rule")
+    out.setFixedHeight(1)
+    return out
+
+
+def label(value="", role="", *, wrap=False, center=False):
+    obj = QLabel()
+    obj.setTextFormat(Qt.PlainText)
+    obj.setText(str(value))
+    obj.setProperty("role", role)
+    if wrap:
+        obj.setWordWrap(True)
+        obj.setMinimumWidth(1)
+        obj.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+    if center:
+        obj.setAlignment(Qt.AlignCenter)
+    return obj
+
+
+def button(text, slot, role="", tip=None):
+    obj = QPushButton(text)
+    obj.setProperty("role", role)
+    obj.setAutoDefault(False)
+    obj.setCursor(Qt.PointingHandCursor)
+    if tip:
+        obj.setToolTip(tip)
+    obj.setAccessibleName(text.strip() or tip or "")
+    obj.clicked.connect(lambda _=False: slot())
+    return obj
+
+
+def scroll(content, name="", horizontal=True):
+    area = QScrollArea()
+    area.setWidgetResizable(True)
+    area.setWidget(content)
+    area.setObjectName(name)
+    if not horizontal:
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    area.setFrameShape(QFrame.NoFrame)
+    return area
+
+
+class FitLabel(QLabel):
+    """Garder une hauteur lisible pour les identifiants longs et fournir le libellé complet."""
+    def __init__(self, value="", role="", center=False):
+        super().__init__()
+        self.setTextFormat(Qt.PlainText)
+        self.setProperty("role", role)
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.setMinimumWidth(1)
+        if center:
+            self.setAlignment(Qt.AlignCenter)
+        self.set_value(value)
+
+    def set_value(self, value):
+        self.value = str(value)
+        self.setToolTip(self.value)
+        self.setAccessibleName(self.value)
+        self.redraw()
+
+    def redraw(self):
+        self.setText(self.fontMetrics().elidedText(self.value, Qt.ElideRight, max(12, self.width()-3)))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.redraw()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == QEvent.FontChange and hasattr(self, "value"):
+            self.redraw()
+
+
+class NavButton(QPushButton):
+    def __init__(self, title, symbol, owner, slot, checkable=True):
+        super().__init__("  " + title)
+        self.title, self.owner, self.symbol = title, owner, symbol
+        self.setCheckable(checkable)
+        self.setAccessibleName(title)
+        self.setProperty("role", "side")
+        self.setCursor(Qt.PointingHandCursor)
+        self.clicked.connect(lambda _=False: slot())
+        self.count = ""
+
+    def set_count(self, value):
+        self.count = str(value)
+        self.setAccessibleName(self.title + " " + self.count)
+        self.update()
+
+    def paintEvent(self, ev):
+        super().paintEvent(ev)
+        if self.count:
+            painter = QPainter(self)
+            f = self.font()
+            f.setPixelSize(round(12*self.owner.zoom))
+            f.setBold(False)
+            painter.setFont(f)
+            painter.setPen(QColor("#ffffff" if self.isChecked() else self.owner.colors["sidequiet"]))
+            if self.width() > self.fontMetrics().horizontalAdvance(self.title)+75 + painter.fontMetrics().horizontalAdvance(self.count):
+                painter.drawText(self.rect().adjusted(0, 0, -13, 0), Qt.AlignRight | Qt.AlignVCenter, self.count)
+            painter.end()
+
+
+class PackageModel(QAbstractListModel):
+    changed = pyqtSignal()
+
+    def __init__(self):
+        super().__init__()
+        self.rows = []
+        self.marked = set()
+
+    def load(self, rows):
+        self.beginResetModel()
+        self.rows = rows
+        self.endResetModel()
+
+    def rowCount(self, parent=None):
+        return 0 if parent is not None and parent.isValid() else len(self.rows)
+
+    def flags(self, idx):
+        return super().flags(idx) | Qt.ItemIsUserCheckable if idx.isValid() else Qt.NoItemFlags
+
+    def data(self, idx, role=Qt.DisplayRole):
+        if not idx.isValid() or not 0 <= idx.row() < len(self.rows):
+            return None
+        p = self.rows[idx.row()]
+        if role == Qt.DisplayRole:
+            return p.name
+        if role == Qt.CheckStateRole:
+            return Qt.Checked if p.key in self.marked else Qt.Unchecked
+        if role == Qt.AccessibleTextRole:
+            return ", ".join([p.name, p.key, size(p.kib), p.flag,
+                               "coché" if p.key in self.marked else "non coché"])
+        if role == Qt.AccessibleDescriptionRole:
+            return p.summary + " Espace pour cocher."
+        if role == Qt.ToolTipRole:
+            return p.name + "\n" + p.key + "  ·  " + p.version + "\n" + p.summary
+
+    def setData(self, idx, value, role=Qt.EditRole):
+        if not idx.isValid() or role != Qt.CheckStateRole:
+            return False
+        key = self.rows[idx.row()].key
+        if value == Qt.Checked:
+            self.marked.add(key)
+        else:
+            self.marked.discard(key)
+        self.dataChanged.emit(idx, idx, [Qt.CheckStateRole, Qt.AccessibleTextRole])
+        self.changed.emit()
+        return True
+
+    def mark_all(self, clear=False):
+        if clear:
+            self.marked.clear()
+        else:
+            self.marked.update(p.key for p in self.rows)
+        if self.rows:
+            self.dataChanged.emit(self.index(0), self.index(len(self.rows)-1))
+        self.changed.emit()
+
+
+class PackageDelegate(QStyledItemDelegate):
+    def __init__(self, win):
+        super().__init__(win)
+        self.win = win
+
+    def sizeHint(self, option, idx):
+        return QSize(210, round(67*self.win.zoom))
+
+    def editorEvent(self, ev, model, option, idx):
+        keyboard = ev.type() == QEvent.KeyPress and ev.key() == Qt.Key_Space
+        click = (ev.type() == QEvent.MouseButtonRelease and ev.button() == Qt.LeftButton
+                 and ev.pos().x() <= option.rect.x()+44*self.win.zoom)
+        if keyboard or click:
+            return model.setData(idx, Qt.Unchecked if idx.data(Qt.CheckStateRole)
+                                 else Qt.Checked, Qt.CheckStateRole)
+        return False
+
+    def paint(self, painter, opt, idx):
+        p = idx.model().rows[idx.row()]
+        color, z = self.win.colors, self.win.zoom
+        sel = bool(opt.state & QStyle.State_Selected)
+        hot = bool(opt.state & QStyle.State_MouseOver)
+        marked = bool(idx.data(Qt.CheckStateRole))
+        painter.save()
+        painter.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+        r = opt.rect
+        painter.fillRect(r, QColor(color["tint" if sel else "hover" if hot else "surface"]))
+        cy, left, right = r.center().y(), r.left(), r.right()
+        if sel:
+            painter.fillRect(QRect(left, r.y()+5, 4, r.height()-10), QColor(color["purple"]))
+        if opt.state & QStyle.State_HasFocus:
+            painter.setPen(QPen(QColor(color["linefocus"]), 2))
+            painter.drawRoundedRect(r.adjusted(2, 1, -2, -1), 5, 5)
+        painter.setPen(QColor(color["stroke"]))
+        painter.drawLine(left+16, r.bottom(), right-16, r.bottom())
+        s = round(17*z)
+        check = QRect(left+round(17*z), cy-s//2, s, s)
+        painter.setPen(QPen(QColor(color["active" if marked else "border"]), 1.45))
+        painter.setBrush(QColor(color["active" if marked else "surface"]))
+        painter.drawRoundedRect(check, 4, 4)
+        if marked:
+            painter.drawPixmap(check, glyph("check", "#ffffff", s))
+        x = left+round(51*z)
+        if r.width() >= 325*z:
+            sz = round(36*z)
+            pm = app_pixmap(p.icon, p.section, p.name, sz)
+            target = pm.size().scaled(sz, sz, Qt.KeepAspectRatio)
+            painter.drawPixmap(QRect(x+(sz-target.width())//2, cy-target.height()//2,
+                                     target.width(), target.height()), pm)
+            x += sz + round(14*z)
+        def draw(val, pos, y, width, px, ink, strong=False, align=Qt.AlignLeft):
+            f = QFont(opt.font)
+            f.setPixelSize(round(px*z))
+            f.setWeight(QFont.DemiBold if strong else QFont.Normal)
+            painter.setPen(QColor(color[ink]))
+            painter.setFont(f)
+            fm = QFontMetrics(f)
+            rect = QRect(pos, y-fm.height()//2, max(1, width), fm.height())
+            painter.drawText(rect, align | Qt.AlignVCenter, fm.elidedText(val, Qt.ElideRight, max(1, width)))
+        meta = p.key if p.app else p.summary or p.section or p.arch
+        amount = size(p.kib)
+        width = round(95*z) if r.width() >= 290*z else 0
+        avail = right-x-width-round(18*z)
+        if p.safeguard:
+            meta = "Protégé  ·  " + meta
+        draw(p.name, x, cy-round(10*z), avail, 15, "text", True)
+        if width:
+            draw(amount, right-width-round(18*z), cy, width, 13, "quiet", False, Qt.AlignRight)
+        else:
+            meta = amount + "  ·  " + meta
+        draw(meta, x, cy+round(11*z), avail, 12, "quiet")
+        painter.restore()

@@ -1,0 +1,42 @@
+name: Vérifications et paquet Debian
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Préparer Qt et les outils Debian
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt5 libqt5svg5 dpkg-dev desktop-file-utils
+      - name: Tester le catalogue, les transactions et l’interface
+        run: |
+          /usr/bin/python3 -m unittest discover -s tests -v
+          desktop-file-validate packaging/uninstallpro.desktop
+      - name: Construire et vérifier le paquet
+        run: |
+          ./construire-deb.sh
+          /usr/bin/python3 tools/verifier.py
+      - name: Conserver le paquet et son empreinte
+        uses: actions/upload-artifact@v7
+        with:
+          name: PaqLift-deb
+          path: |
+            dist/*.deb
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 14

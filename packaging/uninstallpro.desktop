@@ -1,0 +1,22 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=PaqLift
+GenericName=Gestionnaire de paquets APT
+Comment=Examiner les logiciels installés et simuler leur désinstallation
+Exec=paqlift
+TryExec=paqlift
+Icon=paqlift
+Terminal=false
+StartupNotify=true
+Categories=Settings;PackageManager;
+Keywords=apt;deb;désinstaller;supprimer;logiciels;UninstallPro;paquets;
+Actions=Demo;ReadOnly;
+
+[Desktop Action Demo]
+Name=Essayer la démonstration
+Exec=paqlift --demo
+
+[Desktop Action ReadOnly]
+Name=Examiner le PC en lecture seule
+Exec=paqlift --lecture-seule
