@@ -18,7 +18,21 @@ if __name__ == "__main__":
                 text=True, env=ENV).strip()
             if out != "archives='/var/cache/apt/archives/'":
                 raise ReadError("Le répertoire du cache APT n’est pas le répertoire standard.")
-        cmd, env = checked_command(sys.argv[1], sys.argv[2], sys.argv[3:])
+        action, stamp, args = sys.argv[1], sys.argv[2], sys.argv[3:]
+        env = dict(ENV, DEBIAN_FRONTEND="noninteractive")
+        if action in ("snap-remove", "snap-install"):
+            from market import snap_command
+            cmd = snap_command(action, stamp, args)
+        elif action == "apt-install" and len(args) == 1:
+            from market import apt_install_plan
+            current, _, cmd = apt_install_plan(args[0])
+            if current != stamp:
+                raise ReadError("Plan APT modifié. / APT plan changed.")
+        elif action in ("update", "timer-on", "timer-off"):
+            from updates import action as update_command
+            cmd = update_command(action, stamp, args)
+        else:
+            cmd, env = checked_command(action, stamp, args)
         sys.exit(subprocess.call(cmd, env=env, stdin=subprocess.DEVNULL))
     except (ReadError, OSError, subprocess.SubprocessError) as error:
         sys.exit(str(error))

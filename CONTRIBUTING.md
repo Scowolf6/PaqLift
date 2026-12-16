@@ -12,9 +12,11 @@ Les contributions peuvent concerner le code, la documentation, les traductions, 
 
 ```bash
 /usr/bin/python3 -m unittest discover -s tests -v
-desktop-file-validate packaging/uninstallpro.desktop
+desktop-file-validate packaging/paqlift.desktop
 ./construire-deb.sh
-(cd dist && sha256sum -c PaqLift_4.0.0_all.deb.sha256)
+/usr/bin/python3 tools/verifier.py
+/usr/bin/python3 tools/test-lanceur.py
+(cd dist && sha256sum -c PaqLift_5.0.0_all.deb.sha256)
 ```
 
 Pour une modification d’interface, vérifiez les trois thèmes, la navigation avec Tab, Entrée et Espace, le zoom à 200 % et une fenêtre de 800 × 600. Lancez `/usr/bin/python3 tools/captures.py` pour reproduire les captures à partir de données fictives. L’option `--gif` utilise FFmpeg. Les icônes varient selon le thème local.

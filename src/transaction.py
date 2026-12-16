@@ -9,6 +9,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from lang import t
 from catalogue import APT, DPKG, FMT, Catalogue, ReadError, parse_inventory, run, simulate
 
 LIB = Path("/usr/lib/paqlift")
@@ -26,22 +27,22 @@ def digest(value):
 
 def records(data, plan):
     if data.demo or plan.caution or not plan.changes:
-        raise ReadError("Cette simulation ne peut pas être appliquée.")
+        raise ReadError(t("Cette simulation ne peut pas être appliquée.", "This preview cannot be applied."))
     result = []
     for op, key in plan.changes:
         p = data.entries.get(key)
         if op not in ("Remv", "Purg") or p is None or p.safeguard:
-            raise ReadError("Le plan comporte une opération exclue.")
+            raise ReadError(t("Le plan comporte une opération exclue.", "The plan includes an excluded operation."))
         result.append((p.base, p.version, p.arch))
     return sorted(result)
 
 
 def token(data, plan, action):
     if action not in ("remove", "purge"):
-        raise ReadError("Action non prise en charge.")
+        raise ReadError(t("Action non prise en charge.", "Unsupported action."))
     expected = "Purg" if action == "purge" else "Remv"
     if any(op != expected for op, _ in plan.changes):
-        raise ReadError("Choix incohérent avec la simulation.")
+        raise ReadError(t("Choix incohérent avec la simulation.", "Choice does not match the simulation."))
     return digest([action, plan.requested, records(data, plan)])
 
 
@@ -60,30 +61,30 @@ def cache_state(folder=ARCHIVES):
                 st = path.stat()
                 items.append((path.name, st.st_size, st.st_mtime_ns))
     except OSError as exc:
-        raise ReadError("Dossier des archives APT inaccessible. " + str(exc)) from exc
+        raise ReadError(t("Dossier des archives APT inaccessible. ", "Cannot access the APT archives folder. ") + str(exc)) from exc
     return CacheState(len(items), sum(x[1] for x in items) // 1024, digest(sorted(items)))
 
 
 def checked_command(action, signature, keys, reader=run):
     """Reconstruire depuis dpkg. Les arguments de l'interface ne font pas autorité."""
     if not re.fullmatch(r"[a-f0-9]{64}", signature):
-        raise ReadError("Confirmation non valide.")
+        raise ReadError(t("Confirmation non valide.", "Invalid confirmation."))
     if action == "clean":
         if keys:
-            raise ReadError("Le nettoyage du cache n’accepte aucun nom de paquet.")
+            raise ReadError(t("Le nettoyage du cache n’accepte aucun nom de paquet.", "Clearing the cache takes no package arguments."))
         state = cache_state()
         if not state.count or state.signature != signature:
-            raise ReadError("Le cache a changé. Ouvrez à nouveau son aperçu.")
+            raise ReadError(t("Le cache a changé. Ouvrez à nouveau son aperçu.", "The cache changed. Review it again."))
         return [APT, "clean"], ENV.copy()
     if action not in ("remove", "purge") or not 1 <= len(keys) <= 512 or len(set(keys)) != len(keys):
-        raise ReadError("Action ou sélection incorrecte.")
+        raise ReadError(t("Action ou sélection incorrecte.", "Invalid action or selection."))
     text, warning = reader([DPKG, "-W", "-f", FMT])
     if warning:
         raise ReadError(warning)
     data = Catalogue(parse_inventory(text))
     plan = simulate(data, keys, action == "purge", reader)
     if token(data, plan, action) != signature:
-        raise ReadError("Le plan APT a changé. Actualisez la liste et relancez la simulation.")
+        raise ReadError(t("Le plan APT a changé. Actualisez la liste et relancez la simulation.", "The APT plan changed. Refresh and repeat the simulation."))
     # Une seconde comparaison a lieu sous le verrou APT, juste avant dpkg.
     env = dict(ENV, PAQLIFT_EXPECTED=digest(records(data, plan)), DEBIAN_FRONTEND="noninteractive")
     cmd = [APT, "--assume-yes", "--no-download",
@@ -102,15 +103,15 @@ def installed():
 
 def apply(action, signature, keys, *, read_only):
     if read_only or not installed():
-        raise ReadError("Les modifications exigent la version installée et une session polkit.")
+        raise ReadError(t("Les modifications exigent la version installée et une session polkit.", "Changes require the installed version and a polkit session."))
     # Ne jamais arrêter dpkg avec un délai d'expiration.
     result = subprocess.run([PKEXEC, "--disable-internal-agent", HELPER, action, signature, *keys],
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             text=True, encoding="utf-8", errors="replace")
     if result.returncode == 126:
-        raise ReadError("Authentification annulée.")
+        raise ReadError(t("Authentification annulée.", "Authentication cancelled."))
     if result.returncode == 127:
-        raise ReadError("Accès refusé. Vérifiez l’agent d’authentification polkit de votre session.")
+        raise ReadError(t("Accès refusé. Vérifiez l’agent d’authentification polkit de votre session.", "Access denied. Check the polkit authentication agent for this session."))
     if result.returncode:
-        raise ReadError(result.stdout.strip() or "Opération interrompue par APT.")
+        raise ReadError(result.stdout.strip() or t("Opération interrompue par APT.", "APT interrupted the operation."))
     return result.stdout.strip()

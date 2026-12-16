@@ -1,0 +1,11 @@
+[Unit]
+Description=PaqLift update from configured APT sources
+After=network-online.target apt-daily.service
+Wants=network-online.target
+ConditionPathExists=/usr/lib/paqlift/updates.py
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -ISB /usr/lib/paqlift/updates.py
+TimeoutStartSec=infinity
+Nice=10

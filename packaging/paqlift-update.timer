@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for PaqLift updates once a day
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=35min
+
+[Install]
+WantedBy=timers.target

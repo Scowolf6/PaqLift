@@ -1,11 +1,24 @@
 """Composants Qt. Les lecteurs d’écran disposent aussi de texte pour les éléments peints."""
-from PyQt5.QtCore import Qt, QSize, QRect, QAbstractListModel, QEvent, pyqtSignal
+from PyQt5.QtCore import QThread, Qt, QSize, QRect, QAbstractListModel, QEvent, pyqtSignal
 from PyQt5.QtGui import QPainter, QPen, QColor, QFontMetrics, QFont
 from PyQt5.QtWidgets import (QLabel, QFrame, QPushButton, QHBoxLayout, QVBoxLayout, QStyle,
                              QStyledItemDelegate, QScrollArea, QSizePolicy)
 
+from lang import t
 from catalogue import size
 from style import glyph, app_pixmap
+
+
+class Worker(QThread):
+    def __init__(self, task):
+        super().__init__()
+        self.task, self.error, self.result = task, "", None
+
+    def run(self):
+        try:
+            self.result = self.task()
+        except Exception as exc:
+            self.error = str(exc) or type(exc).__name__
 
 
 def layout(parent=None, horizontal=False, margin=0, spacing=10):
@@ -97,8 +110,9 @@ class FitLabel(QLabel):
 
 class NavButton(QPushButton):
     def __init__(self, title, symbol, owner, slot, checkable=True):
-        super().__init__("  " + title)
+        super().__init__("  " + title.replace("&", "&&"))
         self.title, self.owner, self.symbol = title, owner, symbol
+        self.setAutoDefault(False)
         self.setCheckable(checkable)
         self.setAccessibleName(title)
         self.setProperty("role", "side")
@@ -154,9 +168,9 @@ class PackageModel(QAbstractListModel):
             return Qt.Checked if p.key in self.marked else Qt.Unchecked
         if role == Qt.AccessibleTextRole:
             return ", ".join([p.name, p.key, size(p.kib), p.flag,
-                               "coché" if p.key in self.marked else "non coché"])
+                               t("coché", "checked") if p.key in self.marked else t("non coché", "unchecked")])
         if role == Qt.AccessibleDescriptionRole:
-            return p.summary + " Espace pour cocher."
+            return p.summary + t(" Espace pour cocher.", " Space to check.")
         if role == Qt.ToolTipRole:
             return p.name + "\n" + p.key + "  ·  " + p.version + "\n" + p.summary
 
@@ -246,7 +260,7 @@ class PackageDelegate(QStyledItemDelegate):
         width = round(95*z) if r.width() >= 290*z else 0
         avail = right-x-width-round(18*z)
         if p.safeguard:
-            meta = "Protégé  ·  " + meta
+            meta = t("Protégé  ·  ", "Protected  ·  ") + meta
         draw(p.name, x, cy-round(10*z), avail, 15, "text", True)
         if width:
             draw(amount, right-width-round(18*z), cy, width, 13, "quiet", False, Qt.AlignRight)

@@ -25,14 +25,27 @@ La liste exploite le modèle de données de Qt. Le traitement de l’inventaire 
 
 Les simulations APT ne verrouillent pas la base des paquets. La comparaison supplémentaire vise les changements entre aperçu et exécution. Elle ne garantit ni le succès des scripts de maintenance des paquets, ni le bon fonctionnement ultérieur de tous les logiciels.
 
-## Vérifications de la version 4.0.0
+## Outils disponibles depuis la version 5
+
+- `desktop.py` résout le répertoire XDG, vérifie le lanceur installé et gère la copie par utilisateur. Le script `packaging/paqlift` traite aussi les diagnostics et les échecs précoces de Qt.
+- `workshop.py` présente huit vues. Les lectures longues utilisent le même fil de travail que l’inventaire. Le mode démo emploie des données fictives et la lecture seule interdit les actions.
+- `market.py` construit les commandes Snap et Flatpak à partir d’identifiants validés et d’une nouvelle lecture de la liste. Les actions Snap passent par polkit. Flatpak s’exécute dans la session utilisateur et délègue les permissions au gestionnaire. Les réinstallations APT comparent les résultats de deux simulations.
+- `insights.py` calcule les volumes, extrait les indices d’usage et assemble les événements du journal SQLite et de dpkg. La recherche de résidus est bornée en temps et en nombre de fichiers.
+- `startup.py` vérifie l’empreinte des lanceurs avant une écriture atomique dans les préférences XDG de la session.
+- `updates.py` vérifie le candidat APT, rejette tout plan concernant d’autres paquets et limite les actions systemd au minuteur fourni. L’activation est explicite. Le [guide de diffusion](mises-a-jour.md) décrit la source nécessaire.
+- `lang.py` sélectionne la langue au démarrage. Les sorties techniques des gestionnaires restent dans leur langue d’origine.
+
+## Vérifications de la version 5.0.0
 
 - Suite locale sous Debian 13, Python 3.13 et Qt 5.15. Les tests d’interface emploient la plateforme Qt hors écran.
 - Inventaire éphémère avec dépendances fictives. Les outils réels dpkg-query, apt-mark et apt-get sont utilisés pour la lecture et la simulation.
-- Validation de la détection de la mise à jour 3.0.0 vers 4.0.0 par APT avec dépendances simulées. Contrôle du remplacement des fichiers par dpkg dans une racine temporaire, avec des copies adaptées aux droits de l’utilisateur de test.
+- Validation de la détection de la mise à jour 4.0.0 vers 5.0.0 par APT avec dépendances simulées. Contrôle du remplacement des fichiers par dpkg dans une racine temporaire, avec des copies adaptées aux droits de l’utilisateur de test.
 - Vérification du protocole v3 sur des retraits fictifs, avec arrêt avant toute modification de paquets réels.
+- Contrôle des icônes et des deux raccourcis avec GIO. Le test relocalise leurs chemins dans une extraction temporaire et lance Qt en démonstration hors écran.
+- Tests des formats Snap et Flatpak avec sorties simulées. Test du démarrage avec des lanceurs isolés, puis de la réversibilité des modifications.
+- Simulation de la détection d’une version supérieure par APT dans un dépôt local signé temporaire. Seule la vérification du plan est réalisée.
 
-Les opérations exigeant une session polkit et un bureau Ubuntu complet, ainsi que l’utilisation avec Orca, restent à confirmer sur ces environnements.
+Le fonctionnement réel de Snap, Flatpak, du minuteur systemd et de la signature par la clé du mainteneur reste à valider. Les opérations exigeant une session polkit et un bureau Ubuntu complet, ainsi que l’utilisation avec Orca, restent à confirmer sur ces environnements.
 
 ## Recette en machine virtuelle
 
@@ -40,7 +53,10 @@ Les opérations exigeant une session polkit et un bureau Ubuntu complet, ainsi q
 2. Tester la recherche par accent, la navigation au clavier, le thème contrasté, le zoom et l’annonce de la sélection par Orca.
 3. En mode lecture seule, vérifier l’absence de bouton d’autorisation. Examiner l’export CSV et le plan texte.
 4. Sur des paquets d’essai jetables, comparer le plan à APT, annuler l’authentification et vérifier que l’inventaire est inchangé. Tester ensuite le cas accepté et la purge des configurations d’essai.
-5. Restaurer l’instantané et consigner les versions de l’environnement dans le rapport.
+5. Vérifier la recherche PaqLift dans le menu et le lancement depuis le Bureau. Tester la langue et l’affichage compact.
+6. Installer des applications d’essai Snap et Flatpak. Contrôler la portée, le retrait, l’historique et la réinstallation. Comparer les traces d’usage avec et sans activités enregistrées.
+7. Activer et désactiver le minuteur avec une source APT de test. Vérifier aussi le cas où la source est absente.
+8. Restaurer l’instantané et consigner les versions de l’environnement dans le rapport.
 
 ## Références
 

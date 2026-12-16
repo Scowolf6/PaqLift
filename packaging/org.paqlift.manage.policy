@@ -5,10 +5,10 @@
   <vendor>PaqLift</vendor>
   <icon_name>paqlift</icon_name>
   <action id="org.paqlift.manage">
-    <description>Apply a reviewed APT operation in PaqLift</description>
-    <description xml:lang="fr">Appliquer une opération APT vérifiée dans PaqLift</description>
-    <message>Authentication is required to apply the reviewed APT operation.</message>
-    <message xml:lang="fr">Autorisez l’opération APT que vous venez de vérifier dans PaqLift.</message>
+    <description>Apply a reviewed system operation in PaqLift</description>
+    <description xml:lang="fr">Appliquer une opération système vérifiée dans PaqLift</description>
+    <message>Authentication is required to apply the reviewed system operation.</message>
+    <message xml:lang="fr">Autorisez l’opération système que vous venez de vérifier dans PaqLift.</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>

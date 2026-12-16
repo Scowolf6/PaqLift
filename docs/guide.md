@@ -1,18 +1,27 @@
 # Prendre en main PaqLift
 
-PaqLift 4.0 remplace UninstallPro 3.0. Le paquet conserve le nom technique `uninstallpro` pour que dpkg reconnaisse la mise à jour. Le menu des applications affiche **PaqLift**. L’ancienne commande fonctionne toujours.
+PaqLift 5.0 met à jour PaqLift 4.0 et UninstallPro 3.0. Le paquet conserve le nom technique `uninstallpro` pour que dpkg reconnaisse la mise à jour. Le menu des applications affiche **PaqLift**. L’ancienne commande fonctionne toujours.
 
 ## Installation et mise à jour
 
 Fermez l’ancienne fenêtre. Ouvrez un terminal dans le dossier qui contient le fichier téléchargé et vérifiez le plan proposé par APT avant de confirmer.
 
 ~~~bash
-sudo apt install ./PaqLift_4.0.0_all.deb
-dpkg-query -W uninstallpro
+sudo apt install ./PaqLift_5.0.0_all.deb
+paqlift --installer-icone
 paqlift --version
+paqlift
 ~~~
 
-La version attendue est **4.0.0**. L’installation peut télécharger les dépendances Qt. Si le menu conserve l’ancien nom, déconnectez puis rouvrez votre session. Lancez l’interface avec votre compte habituel. Une session graphique avec agent polkit est nécessaire pour les modifications.
+La version attendue est **5.0.0**. L’installation peut télécharger les dépendances Qt. Si le menu conserve l’ancien nom, déconnectez puis rouvrez votre session. Lancez l’interface avec votre compte habituel. Une session graphique avec agent polkit est nécessaire pour les modifications.
+
+### Trouver le lanceur
+
+- Appuyez sur la touche **Super**, puis cherchez **PaqLift**. Le raccourci du menu utilise désormais `paqlift.desktop`. Si l’ancien favori ne fonctionne plus, retirez-le du dock, ouvrez PaqLift et épinglez sa nouvelle icône.
+- Au premier démarrage normal du paquet installé, PaqLift tente de créer un raccourci dans le dossier Bureau défini par XDG. Si vous le supprimez après sa création, il ne réapparaît pas au lancement suivant.
+- La commande `paqlift --installer-icone` et la page **Outils et stockage → Icône du bureau** réparent le raccourci. Elles s’utilisent depuis la session graphique, sans sudo. Le fichier est nommé `PaqLift.desktop`. Un fichier étranger portant ce nom est conservé.
+- Si l’icône apparaît comme un document, ouvrez le menu du clic droit et choisissez **Autoriser le lancement**. Un bureau qui masque les fichiers peut conserver un raccourci invisible. Le menu des applications et le dock restent utilisables.
+- Si aucune fenêtre ne s’ouvre, exécutez `paqlift --diagnostic` et `dpkg-query -W uninstallpro`. Les erreurs du démarrage graphique sont enregistrées dans `~/.local/state/paqlift/launch.log`, ou dans le dossier défini par `XDG_STATE_HOME`. Vérifiez le contenu avant de le partager.
 
 ## Essayer sans risque de retrait
 
@@ -37,14 +46,43 @@ L’inventaire et les plans exportés restent sur votre ordinateur. Ils peuvent 
 - **Cache APT** indique la taille des archives .deb complètes. Le nettoyage supprime aussi les téléchargements partiels. Les programmes installés restent en place. Le nettoyage est limité au chemin APT standard.
 - **Manuels** reflète la marque d’installation APT. Ubuntu peut avoir préinstallé ces paquets.
 
+## Outils et stockage
+
+Utilisez **Ctrl + T** ou `paqlift --outils`. Sur un écran étroit, choisissez la page dans la liste déroulante. Le bouton d’actualisation relit les données de l’outil. F5 dans la fenêtre principale relit le catalogue APT.
+
+### Stockage et formats d’application
+
+Le graphique indique l’occupation de la partition `/`. La capacité du dossier personnel peut différer sur une autre partition. Les barres comparent des tailles déclarées ou estimées. Les fichiers Snap compressés, les bibliothèques partagées et les données manquantes rendent les totaux approximatifs.
+
+**Snap et Flatpak** sont facultatifs. En leur absence, le logiciel l’indique. La fiche présente la cible et demande une confirmation. Un composant Snap de base ou de type non confirmé reste protégé. Les deux emplacements Flatpak par défaut, système et utilisateur, sont distingués. Une désinstallation Snap peut retirer des données associées. Sauvegardez les données utiles avant tout retrait.
+
+### Historique et réinstallation
+
+Le journal local conserve jusqu’à 2 000 opérations sur les paquets dans `~/.local/state/paqlift/journal.sqlite3`, sauf préférence XDG différente. L’écran complète cette liste avec les retraits lisibles dans les journaux dpkg récents. Les retraits Snap et Flatpak effectués avant cette version peuvent manquer.
+
+Sélectionnez un retrait réussi puis **Préparer la réinstallation**. APT simule les dépendances et refuse les plans qui retirent ou mettent à niveau d’autres paquets. Snap utilise son canal par défaut. Flatpak a besoin du dépôt et de la branche enregistrés. La version disponible peut différer de la précédente. Cette procédure ne récupère pas vos données personnelles.
+
+### Dossiers restants et utilisation
+
+Le repérage s’appuie sur le nom d’un logiciel retiré et les dossiers directs de `~/.config`, `~/.cache`, `~/.local/share`, `~/.local/state`, `~/.var/app` et `~/snap`. Une correspondance peut être fortuite. Le bouton ouvre le gestionnaire de fichiers. Aucun dossier n’est supprimé. Le signe **≥** signale une estimation partielle.
+
+**Peu utilisés** s’appuie sur les traces déjà présentes dans GNOME ou les documents récents XBEL. Les dates sont estimées, avec des seuils de 30 à 180 jours. **Inconnu** signifie qu’aucun indice exploitable n’a été associé au logiciel. PaqLift n’installe aucun moniteur d’activité et n’enregistre pas les noms des documents consultés.
+
+### Démarrage et mises à jour
+
+**Démarrage** agit uniquement sur des lanceurs XDG de session. Pour un lanceur système, la désactivation crée une préférence personnelle réversible. Le changement s’applique à la connexion suivante. Les services système et certains composants sensibles sont exclus.
+
+**Mises à jour** vérifie la version de PaqLift dans l’index local. Le minuteur systemd est facultatif et désactivé par défaut. Il nécessite une source APT de confiance configurée sur votre machine et des index régulièrement actualisés. Il ne met à niveau que PaqLift. Si vous avez uniquement le fichier .deb, installez chaque nouvelle version avec APT comme indiqué au début de ce guide.
+
 ## Accessibilité
 
-Ouvrez **Accessibilité** pour changer le thème, agrandir le texte de 100 à 200 % ou réduire les animations. Les préférences sont enregistrées avec Qt dans les paramètres de votre compte. Sur un écran étroit, le menu réunit les catégories et le bouton **Détails** ouvre la fiche.
+Ouvrez **Accessibilité** pour choisir le français ou l’anglais, changer le thème, agrandir le texte de 100 à 200 % ou réduire les animations. Les préférences sont enregistrées avec Qt dans les paramètres de votre compte. Sur un écran étroit, le menu réunit les catégories et le bouton **Détails** ouvre la fiche.
 
 | Raccourci | Fonction |
 | --- | --- |
 | Tab / Maj + Tab | Parcourir les commandes |
 | Ctrl + F | Rechercher |
+| Ctrl + T | Ouvrir les outils |
 | Alt + 1 à 8 | Ouvrir une catégorie |
 | Ctrl + M | Ouvrir ou fermer le menu compact |
 | Flèches / Espace | Parcourir et cocher |
@@ -64,4 +102,4 @@ Ouvrez **Accessibilité** pour changer le thème, agrandir le texte de 100 à 20
 - **Lecture seule inattendue** — vérifiez que vous ouvrez l’application installée depuis le menu et que pkexec ainsi qu’un agent d’authentification sont disponibles.
 - **Raccourcis de lanceur** — les noms et icônes sont lus dans les raccourcis système. Une initiale colorée remplace une icône introuvable. Une seule entrée est présentée par paquet.
 
-Le périmètre couvre les paquets Debian connus de dpkg. Les applications Snap, Flatpak et AppImage disposent de leur propre mécanisme d’installation.
+Les fichiers AppImage et les programmes installés hors de ces gestionnaires restent hors périmètre.

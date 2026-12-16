@@ -5,7 +5,7 @@ from functools import lru_cache
 from PyQt5.QtCore import Qt, QRectF
 from PyQt5.QtGui import QColor, QIcon, QPainter, QPixmap, QFont
 
-VERSION = "4.0.0"
+VERSION = "5.0.0"
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 if not (ASSETS / "paqlift-128.png").is_file():
     ASSETS = Path("/usr/share/paqlift")
@@ -156,7 +156,7 @@ def css(c, factor):
     QPushButton[role="link"] {color:%(purple)s; border:1px solid transparent; background:transparent; padding:6px 8px;}
     QPushButton[role="link"]:hover {background:%(tint)s;}
     QPushButton[role="side"] {text-align:left; color:%(sidetext)s; background:transparent;
-                               padding:10px 10px; border:1px solid transparent; border-radius:9px;}
+                               padding:7px 10px; border:1px solid transparent; border-radius:9px;}
     QPushButton[role="side"]:hover {background:%(sidehover)s;}
     QPushButton[role="side"]:checked {color:white; background:%(selected)s; font-weight:600;}
     QPushButton:disabled,QPushButton[role="destructive"]:disabled,QPushButton[role="primary"]:disabled
@@ -182,6 +182,14 @@ def css(c, factor):
     QScrollBar::handle {background:%(border)s; border-radius:5px; min-height:30px; min-width:30px;}
     QScrollBar::add-line,QScrollBar::sub-line {height:0px; width:0px;}
     QScrollBar::add-page,QScrollBar::sub-page {background:transparent;}
+    QTreeWidget {border:1px solid %(stroke)s; border-radius:10px; background:%(surface)s;
+        selection-background-color:%(tint)s; selection-color:%(text)s;}
+    QTreeWidget:focus {border:2px solid %(linefocus)s;}
+    QTreeWidget::item {padding:10px 8px; border-bottom:1px solid %(stroke)s;}
+    QTreeWidget::item:selected {background:%(tint)s; color:%(purple)s;}
+    QTreeWidget::item:hover:!selected {background:%(hover)s;}
+    QHeaderView::section {background:%(surface)s; color:%(quiet)s; padding:10px;
+                         border:0; border-bottom:1px solid %(stroke)s; font-weight:600;}
     QToolTip {background:%(surface)s; padding:6px; color:%(text)s; border:1px solid %(border)s;}
     QProgressBar {border:none; background:%(tint)s; border-radius:2px; height:4px;}
     QProgressBar::chunk {background:%(active)s;}

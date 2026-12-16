@@ -1,12 +1,14 @@
 <div align="center">
   <img src="assets/paqlift-256.png" alt="" width="104">
   <h1>PaqLift</h1>
-  <p><strong>Découvrez ce qu’APT va retirer avant de confirmer.</strong></p>
-  <p>Ubuntu et Debian · Python et Qt · Version 4.0.0 · GPL v3</p>
-  <p><a href="#installation">Installer</a> · <a href="docs/guide.md">Guide</a> · <a href="#accessibilité">Accessibilité</a> · <a href="CONTRIBUTING.md">Contribuer</a> · <a href="CHANGELOG.md">Nouveautés</a></p>
+  <p><strong>Gérez vos applications Ubuntu et vérifiez les retraits prévus par APT.</strong></p>
+  <p>APT · Snap · Flatpak &nbsp; | &nbsp; Python et Qt &nbsp; | &nbsp; 5.0.0 &nbsp; | &nbsp; GPL v3</p>
+  <p><a href="#installation">Installer</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/publication.md">Publier sur votre GitHub</a> · <a href="#accessibilité">Accessibilité</a> · <a href="CONTRIBUTING.md">Contribuer</a> · <a href="CHANGELOG.md">Nouveautés</a></p>
 </div>
 
 ![PaqLift en mode démonstration. La liste des applications affiche Blender et sa fiche de 374 Mio.](docs/captures/applications.png)
+
+PaqLift rassemble le catalogue APT, les applications Snap et Flatpak, les outils de stockage et les préférences de démarrage de votre session Linux. L’interface est disponible en français et en anglais.
 
 Supprimer une bibliothèque peut entraîner le retrait d’autres logiciels. PaqLift montre d’abord les paquets supplémentaires qu’APT prévoit de retirer. Vous pouvez examiner la liste, enregistrer le plan ou annuler sans saisir votre mot de passe.
 
@@ -20,22 +22,53 @@ Dans l’exemple fictif, le retrait de Blender entraînerait celui de deux exten
 
 ## Installation
 
-PaqLift succède à **UninstallPro**. Son paquet Debian conserve le nom `uninstallpro` pour permettre la mise à jour sans désinstallation préalable. Fermez l’ancienne fenêtre, puis ouvrez un terminal dans le dossier contenant le paquet de la version 4.0.0.
+Vous pouvez passer directement de **PaqLift 4** ou **UninstallPro 3** à la version 5. Son paquet Debian conserve le nom `uninstallpro` pour permettre la mise à jour sans désinstallation préalable. Fermez l’ancienne fenêtre, puis ouvrez un terminal dans le dossier contenant le paquet de la version 5.0.0.
 
 ```bash
-sudo apt install ./PaqLift_4.0.0_all.deb
-paqlift --demo
+sudo apt install ./PaqLift_5.0.0_all.deb
+paqlift --installer-icone
+paqlift
 ```
 
-Pour construire le paquet depuis le dépôt, exécutez `./construire-deb.sh` puis `sudo apt install ./dist/PaqLift_4.0.0_all.deb`. La construction fonctionne sans privilèges. APT installe les dépendances nécessaires à l’interface.
+**Retrouver l’icône** — Ouvrez le menu des applications et cherchez **PaqLift**. Sur le bureau, si nécessaire, faites un clic droit sur l’icône et choisissez *Autoriser le lancement*. Si le bureau masque les fichiers, utilisez le menu ou épinglez PaqLift au dock. Les favoris de la version 4 peuvent pointer vers son ancien lanceur. Remplacez-les par le nouveau.
+
+**Depuis le ZIP Git** — Ouvrez un terminal dans le dossier extrait et lancez `sh ./installer.sh`. Le script vérifie l’empreinte du paquet, invoque APT, prépare l’icône dans votre session et ouvre PaqLift. N’utilisez `sudo` que pour la commande APT.
+
+Pour construire le paquet depuis le dépôt, exécutez `./construire-deb.sh` puis `sudo apt install ./dist/PaqLift_5.0.0_all.deb`. La construction fonctionne sans privilèges. APT installe les dépendances nécessaires à l’interface.
 
 | Pour… | Lancer |
 | --- | --- |
 | Découvrir l’application sur un inventaire fictif | `paqlift --demo` |
 | Examiner son poste sans autoriser de modification | `paqlift --lecture-seule` |
+| Ouvrir les outils ou réparer l’icône | `paqlift --outils` |
+| Vérifier l’installation sans démarrer Qt | `paqlift --diagnostic` |
+| Choisir la langue | `paqlift --lang en` ou `paqlift --lang fr` |
 | Simuler puis, si souhaité, autoriser une opération | `paqlift` |
 
 Lancez PaqLift depuis votre session habituelle. L’interface n’a pas besoin de privilèges administrateur. Les opérations réelles exigent la version installée et un agent graphique polkit.
+
+## Les nouveautés de la version 5
+
+Ouvrez **Outils et stockage** avec **Ctrl + T**.
+
+![La partition système, les volumes APT, Snap et Flatpak et le classement par taille sur les données de démonstration.](docs/captures/stockage.png)
+
+| Outil | Ce que vous pouvez faire |
+| --- | --- |
+| Stockage | Consulter l’espace libre sur la partition système et les logiciels les plus volumineux. |
+| Snap et Flatpak | Filtrer les applications, vérifier leur source et préparer leur retrait si le gestionnaire est installé. |
+| Historique | Relire les opérations et préparer une réinstallation depuis les sources disponibles. |
+| Dossiers restants | Repérer les noms de dossiers correspondant à d’anciens logiciels et ouvrir leur emplacement. |
+| Peu utilisés | Examiner le dernier indice d’activité sur 30, 60, 90 ou 180 jours. Les cas sans données restent inconnus. |
+| Démarrage | Désactiver ou réactiver un lanceur XDG pour votre compte. |
+| Mises à jour | Vérifier PaqLift dans l’index APT local et activer, si souhaité, le contrôle quotidien. |
+| Icône du bureau | Créer ou réparer le raccourci personnel. |
+
+| Applications hors APT | Historique des opérations |
+| :---: | :---: |
+| [![Applications Snap et Flatpak](docs/captures/sources.png)](docs/captures/sources.png) | [![Historique local en mode démonstration](docs/captures/historique.png)](docs/captures/historique.png) |
+
+Les captures et l’animation utilisent des données fictives. Les commandes de mise à jour automatique sont désactivées par défaut. Elles nécessitent une [source APT configurée](docs/mises-a-jour.md) distribuant la prochaine version. Le projet ne configure aucun serveur à votre place.
 
 ## Du logiciel au plan de retrait
 
@@ -52,7 +85,7 @@ La rubrique **Dépendances** reprend les suggestions de la simulation APT. **Con
 
 ## Accessibilité
 
-Utilisez **Ctrl + F** pour chercher, les **flèches** pour parcourir, **Espace** pour cocher et **Ctrl + Entrée** pour simuler. **F1** ouvre l’aide. Le menu **Accessibilité** propose trois thèmes, une taille de texte de 100 à 200 % et la réduction des animations. Sur une petite fenêtre, la fiche s’ouvre avec **Entrée**.
+Utilisez **Ctrl + F** pour chercher, les **flèches** pour parcourir, **Espace** pour cocher et **Ctrl + Entrée** pour simuler. **F1** ouvre l’aide. Le menu **Accessibilité** propose le français ou l’anglais, trois thèmes, une taille de texte de 100 à 200 % et la réduction des animations. Sur une petite fenêtre, la fiche s’ouvre avec **Entrée**.
 
 | Thème sombre | Contraste élevé et texte agrandi |
 | :---: | :---: |
@@ -60,7 +93,9 @@ Utilisez **Ctrl + F** pour chercher, les **flèches** pour parcourir, **Espace**
 
 ## Périmètre et précautions
 
-- Le catalogue couvre APT et dpkg. Snap, Flatpak, AppImage et les installations manuelles hors dpkg ne sont pas recensés.
+- La fenêtre principale regroupe les paquets APT et dpkg. Les outils Snap et Flatpak sont facultatifs. Les fichiers AppImage et installations manuelles sont hors périmètre.
+- Seul APT propose une simulation des dépendances. Snap et Flatpak affichent la cible, la source et les avertissements propres à leur format.
+- Une réinstallation récupère la version proposée par le gestionnaire. Elle ne restaure ni la version initiale ni vos fichiers.
 - Les raccourcis et les icônes dépendent du bureau installé. Une marque APT « manuel » peut venir de l’installation d’Ubuntu.
 - La taille cumulée des paquets reste une estimation. Les fichiers personnels peuvent subsister après une purge.
 - Un changement de plan ou la présence de certains composants sensibles bloque l’opération. Sauvegardez vos données importantes avant de désinstaller. Un export CSV ne permet pas de restaurer le système.
@@ -68,10 +103,12 @@ Utilisez **Ctrl + F** pour chercher, les **flèches** pour parcourir, **Espace**
 ## Développement
 
 ```bash
-sudo apt install python3 python3-pyqt5 libqt5svg5 dpkg-dev desktop-file-utils
+sudo apt install python3 python3-pyqt5 libqt5svg5 dpkg-dev desktop-file-utils python3-gi libglib2.0-bin
 /usr/bin/python3 src/paqlift.py --demo
 /usr/bin/python3 -m unittest discover -s tests -v
 ./construire-deb.sh
+/usr/bin/python3 tools/verifier.py
+/usr/bin/python3 tools/test-lanceur.py
 ```
 
 Le code lancé depuis les sources reste en lecture seule. La suite de tests inclut un inventaire APT isolé et des interactions Qt hors écran. Voir [l’architecture et les vérifications](docs/architecture.md) et le [guide de contribution](CONTRIBUTING.md).

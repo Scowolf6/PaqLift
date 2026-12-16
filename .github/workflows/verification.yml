@@ -22,15 +22,16 @@ jobs:
       - name: Préparer Qt et les outils Debian
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pyqt5 libqt5svg5 dpkg-dev desktop-file-utils
+          sudo apt-get install -y python3-pyqt5 libqt5svg5 dpkg-dev desktop-file-utils python3-gi libglib2.0-bin
       - name: Tester le catalogue, les transactions et l’interface
         run: |
           /usr/bin/python3 -m unittest discover -s tests -v
-          desktop-file-validate packaging/uninstallpro.desktop
+          desktop-file-validate packaging/paqlift.desktop
       - name: Construire et vérifier le paquet
         run: |
           ./construire-deb.sh
           /usr/bin/python3 tools/verifier.py
+          /usr/bin/python3 tools/test-lanceur.py
       - name: Conserver le paquet et son empreinte
         uses: actions/upload-artifact@v7
         with:

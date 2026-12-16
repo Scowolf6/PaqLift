@@ -23,6 +23,8 @@ def main():
         root = Path(folder)
         subprocess.run(["dpkg-deb", "-R", str(deb), folder], check=True)
         subprocess.run(["md5sum", "--quiet", "-c", "DEBIAN/md5sums"], check=True, cwd=root)
+        assert (root/"DEBIAN/prerm").read_bytes() == (BASE/"packaging/prerm").read_bytes()
+        assert os.access(root/"DEBIAN/prerm", os.X_OK)
         lib = root/"usr/lib/paqlift"
         for source in (BASE/"src").glob("*.py"):
             assert source.read_bytes() == (lib/source.name).read_bytes()
@@ -36,7 +38,12 @@ def main():
         got = subprocess.check_output(["/usr/bin/python3", "-IB", str(lib/"paqlift.py"), "--version"], text=True)
         assert got.strip() == "PaqLift " + version
         names = list((root/"usr/share/applications").glob("*.desktop"))
-        assert len(names) == 1
+        assert [f.name for f in names] == ["paqlift.desktop"]
+        assert names[0].read_bytes() == (BASE/"packaging/paqlift.desktop").read_bytes()
+        assert (root/"usr/share/pixmaps/paqlift.png").read_bytes() == (BASE/"assets/paqlift-256.png").read_bytes()
+        for item in ("paqlift-update.timer", "paqlift-update.service"):
+            assert (root/"usr/lib/systemd/system"/item).read_bytes() == (BASE/"packaging"/item).read_bytes()
+        assert (root/"usr/bin/paqlift").read_bytes() == (BASE/"packaging/paqlift").read_bytes()
         subprocess.run(["desktop-file-validate", str(names[0])], check=True)
         for size in (32, 48, 64, 128, 256, 512):
             assert (root/f"usr/share/icons/hicolor/{size}x{size}/apps/paqlift.png").is_file()

@@ -1,0 +1,32 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=PaqLift
+GenericName=Software manager
+GenericName[fr]=Gestionnaire de logiciels
+Comment=Review installed applications, storage and startup
+Comment[fr]=Gérer les applications, le stockage et le démarrage
+Exec=/usr/bin/paqlift
+Icon=paqlift
+Terminal=false
+StartupNotify=true
+StartupWMClass=paqlift
+Categories=System;
+Keywords=APT;Snap;Flatpak;software;storage;packages;UninstallPro;
+Keywords[fr]=APT;Snap;Flatpak;logiciels;désinstaller;stockage;paquets;UninstallPro;
+Actions=Tools;ReadOnly;Demo;
+
+[Desktop Action Tools]
+Name=Tools and storage
+Name[fr]=Outils et stockage
+Exec=/usr/bin/paqlift --outils
+
+[Desktop Action ReadOnly]
+Name=Open in read-only mode
+Name[fr]=Ouvrir en lecture seule
+Exec=/usr/bin/paqlift --lecture-seule
+
+[Desktop Action Demo]
+Name=Try the demo
+Name[fr]=Essayer la démonstration
+Exec=/usr/bin/paqlift --demo

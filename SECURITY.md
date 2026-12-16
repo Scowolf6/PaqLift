@@ -1,6 +1,6 @@
 # Signaler un problème de sécurité
 
-La version 4.x est la branche de développement active. La version historique 3.0 est conservée pour référence.
+La version 5.x est la branche de développement active. La version historique 3.0 est conservée pour référence.
 
 Si le dépôt GitHub propose **Security → Report a vulnerability**, utilisez ce canal privé. À défaut, demandez au mainteneur un moyen de contact privé sans publier le détail du problème.
 

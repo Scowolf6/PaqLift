@@ -14,6 +14,7 @@ from PyQt5.QtCore import Qt, QSettings, QTimer, QPoint
 from PyQt5.QtGui import QPainter
 from PyQt5.QtTest import QTest
 from PyQt5.QtWidgets import QApplication
+from workshop import Workshop
 from paqlift import application, Window, Review, simulate
 
 DEST = BASE / "docs" / "captures"
@@ -34,6 +35,19 @@ def capture(folder, animate):
             raise RuntimeError(name)
 
     shot(window, "applications")
+    dialog = Workshop(window)
+    dialog.show()
+    for index, name in [(0, "stockage"), (1, "sources"), (2, "historique"), (4, "utilisation"), (7, "bureau")]:
+        if index:
+            dialog.open_page(index)
+        for _ in range(200):
+            if not dialog.job:
+                break
+            QTest.qWait(10)
+        assert not dialog.job
+        shot(dialog, name)
+    dialog.close()
+    window.activateWindow()
     window.toggle_theme()
     shot(window, "sombre")
     review = Review(window, window.data, simulate(window.data, ["blender"]), False, True)

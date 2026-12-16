@@ -8,6 +8,8 @@ from PyQt5.QtWidgets import (QDialog, QWidget, QCheckBox, QPlainTextEdit, QCombo
                              QFileDialog, QListWidget, QFormLayout)
 
 from catalogue import size
+import lang
+from lang import t
 from style import LOGO, VERSION
 from widgets import layout, label, button, frame, scroll, rule
 
@@ -18,12 +20,12 @@ def write_csv(path, rows):
         return "'" + raw if raw.lstrip().startswith(("=", "+", "-", "@")) else raw
     with open(path, "w", encoding="utf-8-sig", newline="") as stream:
         out = csv.writer(stream, delimiter=";")
-        out.writerow(("Nom", "Paquet", "Version", "Architecture", "Taille (Kio)",
-                      "Section", "Marque", "Protection", "Description"))
+        out.writerow((t("Nom", "Name"), t("Paquet", "Package"), "Version", "Architecture", t("Taille (Kio)", "Size (KiB)"),
+                      "Section", t("Marque", "APT mark"), "Protection", "Description"))
         for p in rows:
             out.writerow(safe(t) for t in (p.name, p.key, p.version, p.arch,
                          "" if p.kib is None else p.kib, p.section, p.flag,
-                         "Oui" if p.safeguard else "Non", p.summary))
+                         t("Oui", "Yes") if p.safeguard else t("Non", "No"), p.summary))
 
 
 class Sheet(QDialog):
@@ -49,8 +51,8 @@ class Sheet(QDialog):
         self.body.addWidget(obj)
         return obj
 
-    def finish(self, text="Fermer"):
-        close = button(text, self.reject)
+    def finish(self, text=None):
+        close = button(text or t("Fermer", "Close"), self.reject)
         self.foot.addWidget(close)
         close.setFocus()
         return close
@@ -58,90 +60,96 @@ class Sheet(QDialog):
 
 class Review(Sheet):
     def __init__(self, parent, content, plan, purge, locked):
-        super().__init__(parent, "Vérifier la purge" if purge else "Vérifier le retrait", 660, 655)
+        super().__init__(parent, t("Vérifier la purge", "Review purge") if purge else t("Vérifier le retrait", "Review removal"), 660, 655)
         self.plan = plan
         self.approvable = not (content.demo or locked or plan.caution)
         if content.demo:
-            self.add("Démonstration  ·  Données fictives, aucune modification possible.", "mint")
+            self.add(t("Démonstration  ·  Données fictives, aucune modification possible.", "Demo  ·  Sample data, changes disabled."), "mint")
         elif locked:
-            self.add("Lecture seule  ·  Vous pouvez consulter ou enregistrer la simulation.", "tag")
+            self.add(t("Lecture seule  ·  Vous pouvez consulter ou enregistrer la simulation.", "Read only  ·  You can review or save this preview."), "tag")
         if plan.caution:
-            self.add("Opération bloquée\n" + "\n".join(plan.caution), "warning")
+            self.add(t("Opération bloquée\n", "Operation blocked\n") + "\n".join(plan.caution), "warning")
         stripped = [(op, k) for op, k in plan.changes if op in ("Purg", "Remv")]
-        info = str(len(stripped)) + (" paquet à retirer" if len(stripped) == 1 else " paquets à retirer")
+        info = str(len(stripped)) + (t(" paquet à retirer", " package to remove") if len(stripped) == 1 else t(" paquets à retirer", " packages to remove"))
         if plan.total is not None:
-            info += "    •    " + size(plan.total) + " installés"
+            info += "    •    " + size(plan.total) + t(" installés", " installed")
         self.add(info, "strong")
-        self.add("La purge retire aussi les configurations système gérées par dpkg. Les données "
-                 "personnelles peuvent rester sur le disque." if purge else
-                 "APT conservera les configurations système enregistrées par dpkg. "
-                 "La taille indiquée peut différer de l’espace récupéré.")
+        self.add(t("La purge retire aussi les configurations système gérées par dpkg. Les données "
+                 "personnelles peuvent rester sur le disque.", "Purging also removes system settings managed by dpkg. Personal data may remain on disk.") if purge else
+                 t("APT conservera les configurations système enregistrées par dpkg. "
+                 "La taille indiquée peut différer de l’espace récupéré.", "APT will keep system configuration files registered by dpkg. The actual space freed may differ."))
         if plan.extra:
-            self.add("APT retirera aussi un autre paquet. Il figure en tête de liste." if len(plan.extra) == 1
-                     else f"APT retirera aussi {len(plan.extra)} autres paquets. Ils figurent en tête de liste.", "warning")
+            self.add(t("APT retirera aussi un autre paquet. Il figure en tête de liste.", "APT will also remove one other package. It is listed first.") if len(plan.extra) == 1
+                     else t(f"APT retirera aussi {len(plan.extra)} autres paquets. Ils figurent en tête de liste.", f"APT will also remove {len(plan.extra)} other packages. They are listed first."), "warning")
         changes = QListWidget()
-        changes.setAccessibleName("Modifications prévues, paquets supplémentaires en premier")
+        changes.setAccessibleName(t("Modifications prévues, paquets supplémentaires en premier", "Planned changes, additional packages first"))
         changes.setMinimumHeight(132)
         order = sorted(plan.changes, key=lambda row: row[1] not in plan.extra)
         for op, key in order:
             flag = {"Inst":"Installation", "Conf":"Configuration"}.get(
-                op, "Supplémentaire" if key in plan.extra else "Sélection")
+                op, t("Supplémentaire", "Additional") if key in plan.extra else t("Sélection", "Selection"))
             p = content.entries.get(key)
             changes.addItem(flag + "   ·   " + key + ("   ·   " + p.version if p else ""))
         self.body.addWidget(changes, 1)
         tools = layout(None, True)
-        tools.addWidget(button("Sortie APT", lambda: message(self, "Détail de la simulation",
-                               "Sortie produite pour cette sélection.", plan.raw), "link"))
-        tools.addWidget(button("Enregistrer le plan", self.save, "link"))
+        tools.addWidget(button(t("Sortie APT", "APT output"), lambda: message(self, t("Détail de la simulation", "Preview details"),
+                               t("Sortie produite pour cette sélection.", "Output for this selection."), plan.raw), "link"))
+        tools.addWidget(button(t("Enregistrer le plan", "Save plan"), self.save, "link"))
         tools.addStretch()
         self.body.addLayout(tools)
         if self.approvable:
-            self.agree = QCheckBox("J’ai vérifié la liste complète des retraits.")
+            self.agree = QCheckBox(t("J’ai vérifié la liste complète des retraits.", "I have reviewed the full removal list."))
             self.body.addWidget(self.agree)
-        self.finish("Annuler" if self.approvable else "Fermer")
+        self.finish(t("Annuler", "Cancel") if self.approvable else t("Fermer", "Close"))
         if self.approvable:
-            self.confirm = button("Autoriser la purge" if purge else "Autoriser le retrait",
+            self.confirm = button(t("Autoriser la purge", "Authorise purge") if purge else t("Autoriser le retrait", "Authorise removal"),
                                   self.accept, "destructive")
             self.confirm.setEnabled(False)
             self.foot.addWidget(self.confirm)
             self.agree.toggled.connect(self.confirm.setEnabled)
 
     def save(self):
-        dest, _ = QFileDialog.getSaveFileName(self, "Enregistrer le plan", "PaqLift-simulation.txt",
-                                              "Texte (*.txt)")
+        dest, _ = QFileDialog.getSaveFileName(self, t("Enregistrer le plan", "Save plan"), "PaqLift-simulation.txt",
+                                              t("Texte (*.txt)", "Text (*.txt)"))
         if dest:
             try:
-                Path(dest).write_text("Simulation PaqLift\n\n" + self.plan.raw + "\n", encoding="utf-8")
+                Path(dest).write_text(t("Simulation PaqLift\n\n", "PaqLift simulation\n\n") + self.plan.raw + "\n", encoding="utf-8")
             except OSError as exc:
-                message(self, "Enregistrement impossible", str(exc))
+                message(self, t("Enregistrement impossible", "Could not save"), str(exc))
 
 
 class Options(Sheet):
     def __init__(self, win):
-        super().__init__(win, "Accessibilité et affichage", 580, 445)
-        self.add("Ces préférences s’appliquent à PaqLift sur ce compte utilisateur.")
+        super().__init__(win, t("Accessibilité et affichage", "Accessibility and display"), 615, 510)
+        self.add(t("Ces préférences s’appliquent à PaqLift sur ce compte utilisateur.", "These preferences apply to PaqLift for your user account."))
         self.theme = QComboBox()
-        for key, text in [("clair", "Clair"), ("sombre", "Sombre"), ("contraste", "Contraste élevé")]:
+        for key, text in [("clair", t("Clair", "Light")), ("sombre", t("Sombre", "Dark")), ("contraste", t("Contraste élevé", "High contrast"))]:
             self.theme.addItem(text, key)
-        self.theme.setAccessibleName("Thème")
+        self.theme.setAccessibleName(t("Thème", "Theme"))
         self.theme.setCurrentIndex(max(0, self.theme.findData(win.theme)))
         self.zoom = QComboBox()
-        self.zoom.setAccessibleName("Taille du texte")
+        self.zoom.setAccessibleName(t("Taille du texte", "Text size"))
         for value in win.SCALES:
             self.zoom.addItem(f"{value} %", value)
         self.zoom.setCurrentIndex(self.zoom.findData(round(win.zoom*100)))
         form = QFormLayout()
         form.setSpacing(10)
-        form.addRow("Thème", self.theme)
-        form.addRow("Taille du texte", self.zoom)
+        self.language = QComboBox()
+        self.language.addItem("Français", "fr")
+        self.language.addItem("English", "en")
+        self.language.setAccessibleName("Langue / Language")
+        self.language.setCurrentIndex(max(0, self.language.findData(lang.language)))
+        form.addRow("Langue / Language", self.language)
+        form.addRow(t("Thème", "Theme"), self.theme)
+        form.addRow(t("Taille du texte", "Text size"), self.zoom)
         self.body.addLayout(form)
-        self.motion = QCheckBox("Réduire les animations")
+        self.motion = QCheckBox(t("Réduire les animations", "Reduce motion"))
         self.motion.setChecked(win.reduced)
         self.body.addWidget(self.motion)
-        self.add("Ctrl et + agrandissent le texte. Ctrl et − le réduisent. "
-                 "Ctrl et 0 rétablissent la taille d’origine.", "small")
-        self.finish("Annuler")
-        self.foot.addWidget(button("Appliquer", self.accept, "primary"))
+        self.add(t("Ctrl et + agrandissent le texte. Ctrl et − le réduisent. "
+                 "Ctrl et 0 rétablissent la taille d’origine.", "Ctrl and + enlarge the text. Ctrl and − reduce it. Ctrl and 0 restore the original size."), "small")
+        self.finish(t("Annuler", "Cancel"))
+        self.foot.addWidget(button(t("Appliquer", "Apply"), self.accept, "primary"))
 
 
 def message(parent, title, text, raw=""):
@@ -151,7 +159,7 @@ def message(parent, title, text, raw=""):
         log = QPlainTextEdit()
         log.setReadOnly(True)
         log.setPlainText(raw)
-        log.setAccessibleName("Détails techniques")
+        log.setAccessibleName(t("Détails techniques", "Technical details"))
         log.setMinimumHeight(195)
         d.body.addWidget(log, 1)
     d.finish()
@@ -159,7 +167,7 @@ def message(parent, title, text, raw=""):
 
 
 def help_dialog(win):
-    d = Sheet(win, "Aide et raccourcis", 590, 620)
+    d = Sheet(win, t("Aide et raccourcis", "Help and shortcuts"), 590, 620)
     line = layout(None, True)
     art = label()
     art.setPixmap(QPixmap(str(LOGO)).scaled(48, 48, Qt.KeepAspectRatio, Qt.SmoothTransformation))
@@ -167,37 +175,37 @@ def help_dialog(win):
     line.addWidget(label("PaqLift  " + VERSION + "   ·   GPL v3", "strong"))
     line.addStretch()
     d.body.addLayout(line)
-    d.add("Choisissez une ligne pour afficher sa fiche. Cochez plusieurs lignes pour simuler "
-          "un retrait groupé. La liste des paquets concernés apparaît avant l’authentification.")
-    d.add("Raccourcis", "strong")
-    for keys, action in (("Ctrl + F", "Rechercher"), ("Flèches et Espace", "Parcourir et cocher"),
-                         ("Entrée", "Afficher la fiche"), ("Ctrl + A", "Cocher les résultats"),
-                         ("Échap", "Effacer la recherche ou les coches"),
-                         ("Ctrl + Entrée", "Simuler la sélection"), ("Ctrl + E", "Exporter la liste"),
-                         ("F5", "Actualiser"), ("Ctrl + ,", "Accessibilité"), ("F1", "Ouvrir l’aide")):
+    d.add(t("Choisissez une ligne pour afficher sa fiche. Cochez plusieurs lignes pour simuler "
+          "un retrait groupé. La liste des paquets concernés apparaît avant l’authentification.", "Select a row to view its details. Check several rows to simulate a batch removal. The full list appears before authentication."))
+    d.add(t("Raccourcis", "Shortcuts"), "strong")
+    for keys, action in (("Ctrl + T", t("Outils et stockage", "Tools and storage")), ("Ctrl + F", t("Rechercher", "Search")), (t("Flèches et Espace", "Arrows and Space"), t("Parcourir et cocher", "Browse and check")),
+                         (t("Entrée", "Enter"), t("Afficher la fiche", "Show details")), ("Ctrl + A", t("Cocher les résultats", "Check results")),
+                         (t("Échap", "Escape"), t("Effacer la recherche ou les coches", "Clear search or selection")),
+                         (t("Ctrl + Entrée", "Ctrl + Enter"), t("Simuler la sélection", "Preview selection")), ("Ctrl + E", t("Exporter la liste", "Export list")),
+                         ("F5", t("Actualiser", "Refresh")), ("Ctrl + ,", t("Accessibilité", "Accessibility")), ("F1", t("Ouvrir l’aide", "Open help"))):
         d.add(keys + "     ·     " + action)
     d.body.addWidget(rule())
-    d.add("Périmètre", "strong")
-    d.add("PaqLift gère les paquets APT et dpkg. Les applications Snap, Flatpak et AppImage "
-          "restent en dehors de cet inventaire. Les catégories peuvent se recouper.")
-    d.add("Une marque « Manuel » ne prouve pas que vous avez personnellement installé "
-          "le paquet. Un paquet préinstallé peut aussi porter cette marque.")
-    d.add("Avant un retrait, lisez les effets annexes et sauvegardez vos données. "
-          "Une simulation ne constitue pas un point de restauration.")
+    d.add(t("Périmètre", "Scope"), "strong")
+    d.add(t("La fenêtre principale affiche APT. Ctrl + T ouvre Snap, Flatpak, le stockage, l’historique, les indices d’usage, le démarrage et les mises à jour. AppImage reste hors périmètre.",
+            "The main window lists APT packages. Ctrl + T opens Snap, Flatpak, storage, history, activity, startup and updates. AppImage is outside the scope."))
+    d.add(t("Une marque « Manuel » ne prouve pas que vous avez personnellement installé "
+          "le paquet. Un paquet préinstallé peut aussi porter cette marque.", "A manual mark does not mean you installed the package yourself. Preinstalled packages can also carry this mark."))
+    d.add(t("Avant un retrait, lisez les effets annexes et sauvegardez vos données. "
+          "Une simulation ne constitue pas un point de restauration.", "Review side effects and back up your data before removal. A simulation does not create a restore point."))
     d.finish()
     d.exec_()
 
 
 def clean_dialog(win, state):
-    d = Sheet(win, "Cache APT", 565, 430)
+    d = Sheet(win, t("Cache APT", "APT cache"), 565, 430)
     d.add(f"{state.count} archive(s)  ·  {size(state.kib)}", "strong")
-    d.add("APT videra son cache de téléchargements, y compris les fichiers partiels. "
+    d.add(t("APT videra son cache de téléchargements, y compris les fichiers partiels. "
           "Les logiciels installés seront conservés. Une réinstallation pourra nécessiter "
-          "un nouveau téléchargement.")
-    d.add("L’estimation couvre les archives .deb complètes de /var/cache/apt/archives.", "small")
+          "un nouveau téléchargement.", "APT will clear cached downloads, including partial files. Installed applications will stay in place. Reinstallation may require a download."))
+    d.add(t("L’estimation couvre les archives .deb complètes de /var/cache/apt/archives.", "This estimate includes complete .deb archives in /var/cache/apt/archives."), "small")
     if win.locked:
-        d.add("Aperçu uniquement en démonstration ou en lecture seule.", "mint")
+        d.add(t("Aperçu uniquement en démonstration ou en lecture seule.", "Preview only in demo or read-only mode."), "mint")
     d.finish()
     if state.count and not win.locked:
-        d.foot.addWidget(button("Vider le cache", d.accept, "destructive"))
+        d.foot.addWidget(button(t("Vider le cache", "Clear cache"), d.accept, "destructive"))
     return d.exec_() == QDialog.Accepted and not win.locked and state.count > 0

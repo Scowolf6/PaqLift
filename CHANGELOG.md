@@ -1,5 +1,16 @@
 # Historique des versions
 
+## 5.0.0 — 16 décembre 2026
+
+- Lanceur `paqlift.desktop`, icône de secours et raccourci de bureau personnel. Ajout de `--installer-icone` et `--diagnostic`.
+- Gestion des applications Snap et Flatpak avec confirmation et contrôle de la cible.
+- Historique local, réinstallation assistée et repérage des dossiers restants.
+- Analyse graphique des volumes, indices d’usage et gestion des applications au démarrage.
+- Interface française ou anglaise. Accès aux outils avec Ctrl + T.
+- Vérification des mises à jour de PaqLift via APT et minuteur quotidien facultatif.
+
+Le nom Debian reste `uninstallpro`. Un favori épinglé avec l’ancien identifiant peut nécessiter un nouvel épinglage.
+
 ## 4.0.0 — 16 décembre 2026
 
 ### Passage à PaqLift

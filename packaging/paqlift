@@ -1,2 +1,25 @@
 #!/bin/sh
-exec /usr/bin/python3 -I -B /usr/lib/paqlift/paqlift.py "$@"
+# Desktop and terminal entry point. Keep Qt in the desktop session.
+case "$1" in
+  --installer-icone|--install-shortcut|--diagnostic)
+    exec /usr/bin/python3 -IB /usr/lib/paqlift/desktop.py "$@" ;;
+esac
+if [ -t 2 ]; then
+    exec /usr/bin/python3 -IB /usr/lib/paqlift/paqlift.py "$@"
+fi
+# Report an early failure even when the desktop launcher has no terminal.
+umask 077
+logdir="${XDG_STATE_HOME:-$HOME/.local/state}/paqlift"
+mkdir -p "$logdir" 2>/dev/null || exec /usr/bin/python3 -IB /usr/lib/paqlift/paqlift.py "$@"
+/usr/bin/python3 -IB /usr/lib/paqlift/paqlift.py "$@" 2>"$logdir/launch.log"
+status=$?
+if [ "$status" -ne 0 ]; then
+    info="PaqLift — erreur $status. Diagnostic : paqlift --diagnostic. Journal : $logdir/launch.log"
+    if [ -x /usr/bin/zenity ]; then
+        /usr/bin/zenity --error --no-markup --title=PaqLift --text="$info" 2>/dev/null || :
+    elif [ -x /usr/bin/notify-send ]; then
+        /usr/bin/notify-send PaqLift "$info" 2>/dev/null || :
+    fi
+    cat "$logdir/launch.log" >&2
+fi
+exit "$status"
