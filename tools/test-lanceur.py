@@ -33,7 +33,7 @@ def check(folder):
     info = Gio.DesktopAppInfo.new("paqlift.desktop")
     assert info and info.should_show() and info.get_name() == "PaqLift"
     assert info.get_executable() == str(launcher) and info.get_icon().to_string() == "paqlift"
-    assert "Demo" in info.list_actions()
+    assert set(info.list_actions()) == {"Demo", "ReadOnly", "Tools", "Catalog"}
     assert Gio.DesktopAppInfo.new_from_filename(str(target)).get_icon().get_file().get_path() == str(picture)
     version = subprocess.check_output([str(launcher), "--version"], text=True).strip()
     assert version == "PaqLift "+binary.name.split("_")[1]

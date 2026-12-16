@@ -79,7 +79,7 @@ class Table(QTreeWidget):
         self.setHorizontalScrollMode(QAbstractItemView.ScrollPerPixel)
         self.header().setStretchLastSection(False)
         self.header().setSectionResizeMode(0, QHeaderView.Stretch)
-        self.header().setMinimumSectionSize(90)
+        self.header().setMinimumSectionSize(106)
         self.setTextElideMode(Qt.ElideMiddle)
         for text, payload in rows:
             item = QTreeWidgetItem([str(v) for v in text])
@@ -143,7 +143,7 @@ class Workshop(QDialog):
         self.days = 30
         self.setWindowTitle(t("Outils de PaqLift", "PaqLift tools"))
         self.resize(min(win.width(), 1110), min(win.height(), 750))
-        self.setMinimumSize(480, 345)
+        self.setMinimumSize(408, 322)
         outer = layout(self, True, spacing=0)
         side = frame("sidebar")
         nav = layout(side, margin=(12, 24, 12, 16), spacing=6)
@@ -151,13 +151,17 @@ class Workshop(QDialog):
         cap.setContentsMargins(12, 0, 0, 9)
         nav.addWidget(cap)
         self.combo = QComboBox()
+        self.combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.combo.setMinimumContentsLength(1)
         self.combo.setAccessibleName(t("Outil", "Tool"))
         group = QButtonGroup(self)
         self.buttons = []
         for index, (title, key) in enumerate(pages()):
             b = NavButton(title, key, self, lambda i=index:self.open_page(i))
-            b.setIcon(icon(key, self.colors["sidetext"], 19))
-            b.setIconSize(QSize(19, 19))
+            side_px = round(17*self.zoom)
+            b.setIcon(icon(key, self.colors["sidetext"], side_px))
+            b.setIconSize(QSize(side_px, side_px))
+            b.setMinimumHeight(round(37*self.zoom))
             self.buttons.append(b)
             group.addButton(b)
             nav.addWidget(b)
@@ -167,18 +171,20 @@ class Workshop(QDialog):
         self.side.setFixedWidth(round(236*win.zoom))
         outer.addWidget(self.side)
         area = QWidget()
-        out = layout(area, margin=18, spacing=12)
+        out = self.page_layout = layout(area, margin=18, spacing=12)
         outer.addWidget(area, 1)
         self.combo.currentIndexChanged.connect(self.open_page)
-        out.addWidget(self.combo)
         head = layout(None, True, spacing=8)
+        head.addWidget(self.combo, 1)
         self.title = FitLabel(role="big")
         head.addWidget(self.title, 1)
         self.mode = label(t("Démonstration", "Demo") if self.demo else
-                        t("Lecture seule", "Read only") if self.locked else "PaqLift 5", "mint")
+                        t("Lecture seule", "Read only") if self.locked else "PaqLift 6", "mint")
         head.addWidget(self.mode)
-        self.refresh = button("", lambda:self.open_page(self.page), tip=t("Actualiser", "Refresh"))
-        self.refresh.setIcon(icon("refresh", self.colors["text"]))
+        self.refresh = button("", lambda:self.open_page(self.page), "plain", tip=t("Actualiser", "Refresh"))
+        self.refresh.setIcon(icon("refresh", self.colors["text"], round(18*self.zoom)))
+        self.refresh.setIconSize(QSize(round(18*self.zoom), round(18*self.zoom)))
+        self.refresh.setFixedSize(round(37*self.zoom), round(37*self.zoom))
         head.addWidget(self.refresh)
         out.addLayout(head)
         self.host = scroll(QWidget())
@@ -196,7 +202,28 @@ class Workshop(QDialog):
             compact = self.width() < 885*self.zoom
             self.side.setVisible(not compact)
             self.combo.setVisible(compact)
-            self.mode.setVisible(self.width() > 580*self.zoom)
+            self.title.setVisible(not compact)
+            self.mode.setVisible(self.width() > 490*self.zoom)
+            short = self.height() < 630*self.zoom
+            edge = 11 if short else 18
+            self.page_layout.setContentsMargins(edge, edge, edge, edge)
+            self.page_layout.setSpacing(8 if short else 12)
+            self.reflow()
+
+    def reflow(self):
+        if not hasattr(self, "body"):
+            return
+        available = self.width()/self.zoom - (236 if self.side.isVisible() else 0)
+        short = self.height() < 630*self.zoom
+        self.body.setSpacing(9 if short else 14)
+        if self.table is not None:
+            self.table.setMinimumHeight(round((146 if short else (186 if self.page == 0 else 240))*self.zoom))
+        for box, bound in self.adaptive:
+            box.setDirection(box.TopToBottom if available < bound else box.LeftToRight)
+        for btn, title, short_title in self.responsive_actions:
+            btn.setText(short_title if available < 336 else title)
+            btn.setToolTip(title)
+            btn.setAccessibleName(title)
 
     def reject(self):
         if not self.job:
@@ -209,6 +236,8 @@ class Workshop(QDialog):
             super().closeEvent(event)
 
     def reset(self):
+        self.adaptive = []
+        self.responsive_actions = []
         obj = QWidget()
         self.body = layout(obj, margin=(1, 2, 7, 3), spacing=14)
         self.body.setAlignment(Qt.AlignTop)
@@ -308,6 +337,7 @@ class Workshop(QDialog):
         names = (self.storage, self.apps, self.history, self.residues, self.usage,
                self.startup, self.updates, self.shortcut)
         names[self.page](data)
+        self.reflow()
 
     def notes(self, items):
         if items:
@@ -335,9 +365,11 @@ class Workshop(QDialog):
             count = sum(not self.table.topLevelItem(i).isHidden() for i in range(total))
             self.status.set_value(t("Éléments", "Items")+" · "+str(count)+" / "+str(total))
 
-    def action(self, text, handler, enabled=True, role="primary"):
+    def action(self, text, handler, enabled=True, role="primary", short_text=None):
         obj = button(text, handler, role)
         obj.setEnabled(enabled)
+        if short_text:
+            self.responsive_actions.append((obj, text, short_text))
         self.body.addWidget(obj, 0, Qt.AlignRight)
         return obj
 
@@ -345,16 +377,18 @@ class Workshop(QDialog):
         ((total, used, free), totals, largest), notes = value
         card = frame()
         top = layout(card, True, margin=(20, 14, 20, 14), spacing=22)
-        top.addWidget(Ring(self.win, used/total if total else 0))
+        top.addWidget(Ring(self.win, used/total if total else 0), 0, Qt.AlignCenter)
+        self.adaptive.append((top, 520))
         statsbox = layout(None, spacing=7)
-        statsbox.addWidget(label(t("PARTITION SYSTÈME", "SYSTEM PARTITION")+"  /", "legend"))
-        statsbox.addWidget(label(size(free)+t(" disponibles", " available"), "heading"))
-        statsbox.addWidget(label(size(used)+t(" utilisés sur ", " used out of ")+size(total), "muted"))
+        statsbox.addWidget(label(t("Partition système", "System partition")+"  /", "legend", wrap=True))
+        statsbox.addWidget(label(size(free)+t(" disponibles", " available"), "heading", wrap=True))
+        statsbox.addWidget(label(size(used)+t(" utilisés sur ", " used out of ")+size(total), "muted", wrap=True))
         statsbox.addWidget(label(t("Les réserves du système peuvent réduire l’espace disponible.",
                                     "Reserved space can reduce available capacity."), "small", wrap=True))
         top.addLayout(statsbox, 1)
         self.body.addWidget(card)
         cards = layout(None, True, spacing=10)
+        self.adaptive.append((cards, 476))
         denom = max([amount or 0 for _, amount, _ in totals]+[1])
         for i, (name, amount, missing) in enumerate(totals):
             pane = frame()
@@ -387,7 +421,7 @@ class Workshop(QDialog):
         if self.rows([t("Application", "Application"), "Source", "Version", t("Taille", "Size")],
                      [((a.title+("  •  "+t("Protégé", "Protected") if a.protected else ""),
                         a.provider, a.version, size(a.kib)), a) for a in apps]):
-            self.action(t("Examiner le retrait", "Review removal"), lambda:self.propose(False))
+            self.action(t("Examiner le retrait", "Review removal"), lambda:self.propose(False), short_text=t("Examiner", "Review"))
 
     def history(self, events):
         self.info(t("Opérations PaqLift et retraits récents signalés par dpkg. La réinstallation récupère la version disponible, sans restaurer les données.",
@@ -396,7 +430,7 @@ class Workshop(QDialog):
         if self.rows([t("Paquet", "Package"), "Action", "Source", "Date"],
            [((e.app.key, names.get(e.action, e.action)+("" if e.ok else t(" · échec", " · failed")),
               e.app.provider+" / "+e.source, e.when[:16]), e) for e in events]):
-            self.action(t("Préparer la réinstallation", "Review reinstall"), lambda:self.propose(True))
+            self.action(t("Préparer la réinstallation", "Review reinstall"), lambda:self.propose(True), short_text=t("Réinstaller…", "Reinstall…"))
 
     def residues(self, value):
         items, notes = value
@@ -406,7 +440,7 @@ class Workshop(QDialog):
         if self.rows([t("Dossier", "Folder"), t("Taille estimée", "Estimated size")],
              [((str(path).replace(str(Path.home()), "~", 1), ("≥ " if partial else "")+size(kib)), path)
                for path, kib, partial in items]):
-            self.action(t("Afficher le dossier", "Open folder"), self.open_folder, not self.demo)
+            self.action(t("Afficher le dossier", "Open folder"), self.open_folder, not self.demo, short_text=t("Ouvrir", "Open"))
 
     def open_folder(self):
         path = self.table.chosen()
@@ -424,6 +458,7 @@ class Workshop(QDialog):
         self.info(t("Estimation fondée sur le dernier indice d’utilisation disponible dans GNOME ou la liste XBEL. L’absence de trace ne signifie pas qu’un logiciel est inutilisé.",
                     "Estimated from the most recent GNOME or XBEL activity. Missing evidence does not mean an application is unused."))
         row = layout(None, True)
+        self.adaptive.append((row, 328))
         row.addWidget(label(t("Seuil d’inactivité", "Inactivity threshold"), "strong"))
         row.addStretch()
         combo = QComboBox()
@@ -490,7 +525,7 @@ class Workshop(QDialog):
         if plan:
             self.info(plan[0]+"  →  "+plan[1], "mint")
             self.action(t("Installer la mise à jour", "Install update"),
-                        lambda:self.run_admin("update", plan[2], t("Mettre à jour PaqLift", "Update PaqLift")), not self.locked)
+                        lambda:self.run_admin("update", plan[2], t("Mettre à jour PaqLift", "Update PaqLift")), not self.locked, short_text=t("Installer", "Install"))
         elif not error:
             self.info(t("Aucune version plus récente dans l’index local.", "No newer version in the local index."), "tag")
         self.body.addWidget(rule())
@@ -501,7 +536,7 @@ class Workshop(QDialog):
         self.info(current, "mint" if enabled else "tag")
         text = t("Désactiver le minuteur", "Disable timer") if enabled else t("Activer le minuteur", "Enable timer")
         action = "timer-off" if enabled else "timer-on"
-        self.action(text, lambda:self.run_admin(action, tr.digest([action, updates.TIMER]), text), not self.locked and enabled is not None)
+        self.action(text, lambda:self.run_admin(action, tr.digest([action, updates.TIMER]), text), not self.locked and enabled is not None, short_text=t("Désactiver", "Disable") if enabled else t("Activer", "Enable"))
 
     def run_admin(self, action, stamp, title):
         if self.locked:
@@ -520,7 +555,7 @@ class Workshop(QDialog):
             self.info(str(path/"PaqLift.desktop"), "tag")
         self.info(t("Si le bureau le demande, faites un clic droit sur l’icône puis choisissez « Autoriser le lancement ». Certains bureaux GNOME masquent les fichiers. Utilisez alors la recherche du menu Applications.",
                     "If prompted, right-click the icon and choose Allow Launching. Some GNOME desktops hide files. You can also search the Applications menu."))
-        self.action(t("Créer ou réparer l’icône", "Create or repair icon"), self.make_icon, not self.locked)
+        self.action(t("Créer ou réparer l’icône", "Create or repair icon"), self.make_icon, not self.locked, short_text=t("Créer l’icône", "Create icon"))
         self.body.addWidget(rule())
         self.info(t("En cas d’erreur, ouvrez un terminal et lancez la commande suivante.",
                     "If launching fails, open a terminal and run the following command."))

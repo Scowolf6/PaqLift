@@ -34,7 +34,7 @@ class Sheet(QDialog):
         self.setWindowTitle(title + " — PaqLift")
         self.setModal(True)
         self.resize(min(width, max(330, parent.width()-24)), min(height, max(340, parent.height()-16)))
-        outer = layout(self, margin=15, spacing=10)
+        outer = layout(self, margin=12 if self.width() < 490 else 15, spacing=10)
         card = frame("sheet")
         self.body = layout(card, margin=(21, 19, 21, 19), spacing=13)
         self.body.setAlignment(Qt.AlignTop)
@@ -44,6 +44,13 @@ class Sheet(QDialog):
         self.foot = layout(actions, True, spacing=8)
         self.foot.addStretch()
         outer.addWidget(actions)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "foot"):
+            need = sum(self.foot.itemAt(i).widget().sizeHint().width()+12 for i in range(self.foot.count())
+                       if self.foot.itemAt(i).widget())
+            self.foot.setDirection(self.foot.TopToBottom if self.width() < need+32 else self.foot.LeftToRight)
 
     def add(self, text, role="muted"):
         obj = label(text, role, wrap=True)
@@ -91,7 +98,7 @@ class Review(Sheet):
             p = content.entries.get(key)
             changes.addItem(flag + "   ·   " + key + ("   ·   " + p.version if p else ""))
         self.body.addWidget(changes, 1)
-        tools = layout(None, True)
+        tools = layout(None, self.width() > 360*getattr(parent, "zoom", 1))
         tools.addWidget(button(t("Sortie APT", "APT output"), lambda: message(self, t("Détail de la simulation", "Preview details"),
                                t("Sortie produite pour cette sélection.", "Output for this selection."), plan.raw), "link"))
         tools.addWidget(button(t("Enregistrer le plan", "Save plan"), self.save, "link"))
@@ -134,6 +141,7 @@ class Options(Sheet):
         self.zoom.setCurrentIndex(self.zoom.findData(round(win.zoom*100)))
         form = QFormLayout()
         form.setSpacing(10)
+        form.setRowWrapPolicy(QFormLayout.WrapLongRows)
         self.language = QComboBox()
         self.language.addItem("Français", "fr")
         self.language.addItem("English", "en")
@@ -178,16 +186,19 @@ def help_dialog(win):
     d.add(t("Choisissez une ligne pour afficher sa fiche. Cochez plusieurs lignes pour simuler "
           "un retrait groupé. La liste des paquets concernés apparaît avant l’authentification.", "Select a row to view its details. Check several rows to simulate a batch removal. The full list appears before authentication."))
     d.add(t("Raccourcis", "Shortcuts"), "strong")
-    for keys, action in (("Ctrl + T", t("Outils et stockage", "Tools and storage")), ("Ctrl + F", t("Rechercher", "Search")), (t("Flèches et Espace", "Arrows and Space"), t("Parcourir et cocher", "Browse and check")),
+    for keys, action in (("Alt + 0", t("Tableau de bord", "Dashboard")),
+                         ("Ctrl + K", t("Chercher dans tous les paquets APT", "Search all APT packages")),
+                         (t("Flèches ← →", "Left / Right"), t("Parcourir la courbe d’activité", "Explore activity by day")),
+                         ("Ctrl + T", t("Outils et stockage", "Tools and storage")), ("Ctrl + F", t("Rechercher", "Search")), (t("Flèches et Espace", "Arrows and Space"), t("Parcourir et cocher", "Browse and check")),
                          (t("Entrée", "Enter"), t("Afficher la fiche", "Show details")), ("Ctrl + A", t("Cocher les résultats", "Check results")),
                          (t("Échap", "Escape"), t("Effacer la recherche ou les coches", "Clear search or selection")),
                          (t("Ctrl + Entrée", "Ctrl + Enter"), t("Simuler la sélection", "Preview selection")), ("Ctrl + E", t("Exporter la liste", "Export list")),
-                         ("F5", t("Actualiser", "Refresh")), ("Ctrl + ,", t("Accessibilité", "Accessibility")), ("F1", t("Ouvrir l’aide", "Open help"))):
+                         ("F5", t("Actualiser", "Refresh")), ("Ctrl + ,", t("Préférences", "Preferences")), ("F1", t("Ouvrir l’aide", "Open help"))):
         d.add(keys + "     ·     " + action)
     d.body.addWidget(rule())
     d.add(t("Périmètre", "Scope"), "strong")
-    d.add(t("La fenêtre principale affiche APT. Ctrl + T ouvre Snap, Flatpak, le stockage, l’historique, les indices d’usage, le démarrage et les mises à jour. AppImage reste hors périmètre.",
-            "The main window lists APT packages. Ctrl + T opens Snap, Flatpak, storage, history, activity, startup and updates. AppImage is outside the scope."))
+    d.add(t("Le tableau de bord utilise les journaux dpkg locaux. Ctrl + T ouvre Snap, Flatpak, le stockage, l’historique, les indices d’usage, le démarrage et les mises à jour. AppImage reste hors périmètre.",
+            "The dashboard uses local dpkg logs. Ctrl + T opens Snap, Flatpak, storage, history, activity, startup and updates. AppImage is outside the scope."))
     d.add(t("Une marque « Manuel » ne prouve pas que vous avez personnellement installé "
           "le paquet. Un paquet préinstallé peut aussi porter cette marque.", "A manual mark does not mean you installed the package yourself. Preinstalled packages can also carry this mark."))
     d.add(t("Avant un retrait, lisez les effets annexes et sauvegardez vos données. "

@@ -17,18 +17,20 @@ from PyQt5.QtGui import QPixmap, QIcon, QKeySequence, QColor, QPalette
 from PyQt5.QtWidgets import (QApplication, QMainWindow, QWidget, QFrame, QCheckBox,
                              QShortcut, QComboBox, QLineEdit, QDialog, QListView, QFileDialog,
                              QAbstractItemView, QProgressBar, QStackedWidget, QGraphicsOpacityEffect,
-                             QButtonGroup)
+                             QButtonGroup, QSizePolicy)
 
 import transaction as tr
 import desktop
 import lang
 import insights
+import metrics
+from dashboard import Dashboard
 from lang import t
-from catalogue import GROUPS, demo_catalogue, scan, simulate, size
+from catalogue import GROUPS, demo_catalogue, simulate, size
 from dialogs import Options, Sheet, Review, message, clean_dialog, help_dialog, write_csv
 from widgets import (Worker, layout, label, button, scroll, frame, rule, NavButton, FitLabel,
                      PackageDelegate, PackageModel)
-from style import VERSION, LOGO, NAV, palette, css, icon, app_pixmap
+from style import VERSION, LOGO, palette, css, icon, app_pixmap
 
 EXPLANATION = (
     "Paquets qui fournissent un raccourci dans le menu des applications.",
@@ -170,15 +172,15 @@ class Details(QFrame):
 class Window(QMainWindow):
     SCALES = [100, 110, 125, 150, 175, 200]
 
-    def __init__(self, demo=False, read_only=False, settings=None, auto=True):
+    def __init__(self, demo=False, read_only=False, settings=None, auto=True, overview=True):
         super().__init__()
         self.setWindowTitle("PaqLift")
         self.setWindowIcon(QIcon(str(LOGO)))
         self.settings = settings or QSettings("PaqLift", "PaqLift")
         lang.set_language(self.settings.value("language", "fr"))
-        self.theme = str(self.settings.value("theme", "clair"))
+        self.theme = str(self.settings.value("theme", "sombre"))
         if self.theme not in ("clair", "sombre", "contraste"):
-            self.theme = "clair"
+            self.theme = "sombre"
         percent = self.settings.value("zoom", 100, type=int)
         self.zoom = percent/100 if percent in self.SCALES else 1.0
         self.reduced = self.settings.value("reduced", False, type=bool)
@@ -187,11 +189,13 @@ class Window(QMainWindow):
         self.job, self.data, self.group, self.compact, self.drawer = None, None, 0, False, False
         self.anim = None
         self.open_tools_on_load = False
+        self.on_home = overview
+        self.collapsed = False
         self.full_kib = 0
         self.colors = palette(self.theme)
         self.model = PackageModel()
-        self.nav = []
-        self.setMinimumSize(560, 395)
+        self.nav = {}
+        self.setMinimumSize(420, 340)
         self.resize(1230, 800)
         self.build()
         self.design()
@@ -208,59 +212,86 @@ class Window(QMainWindow):
         self.setCentralWidget(base)
         page = layout(base, True, spacing=0)
         self.sidebar = frame("sidebar")
-        rail = layout(self.sidebar, margin=(13, 19, 13, 12), spacing=3)
-        brand = layout(None, True, margin=(7, 0, 4, 10), spacing=9)
-        logo = label()
-        logo.setPixmap(QPixmap(str(LOGO)).scaled(43, 43, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-        brand.addWidget(logo)
+        rail = layout(self.sidebar, margin=(13, 17, 13, 13), spacing=4)
+        brand = layout(None, True, margin=(6, 0, 0, 12), spacing=8)
+        self.logo = label()
+        brand.addWidget(self.logo)
         brand.addWidget(label("PaqLift", "brand"))
         brand.addStretch()
-        brand.addWidget(label("v5.0", "version"), 0, Qt.AlignVCenter)
+        self.collapse_btn = button("", self.drawer_toggle, "plain", t("Réduire le menu", "Collapse menu"))
+        brand.addWidget(self.collapse_btn)
         rail.addLayout(brand)
+        self.quick = NavButton(t("Rechercher…", "Search…"), "search", self, self.search_all, False)
+        self.quick.setProperty("role", "find")
+        self.quick.set_count("Ctrl K")
+        self.quick.setToolTip(t("Rechercher dans tous les paquets APT (Ctrl + K)",
+                                "Search all APT packages (Ctrl + K)"))
+        rail.addWidget(self.quick)
+        self.nav_group = QButtonGroup(self)
         self.tools_nav = []
-        for text, key, page_id in [(t("Outils et stockage", "Tools & storage"), "drive", 0),
-                                    ("Snap & Flatpak", "box", 1)]:
+        def section(title):
+            head = label(title, "section")
+            head.setContentsMargins(10, 17, 0, 5)
+            rail.addWidget(head)
+
+        def tool(text, key, page_id):
             item = NavButton(text, key, self, partial(self.tools, page_id), False)
             self.tools_nav.append(item)
             rail.addWidget(item)
-        self.nav_group = QButtonGroup(self)
-        for i, title in enumerate((*GROUPS, t("Cache APT", "APT cache"))):
-            if i in (0, 6):
-                rail.addSpacing(9)
-                head = label(t("EXPLORER", "EXPLORE") if not i else t("NETTOYAGE", "CLEAN UP"), "section")
-                head.setContentsMargins(12, 0, 0, 6)
-                rail.addWidget(head)
-            nav = NavButton(lang.caption(title), NAV[i], self, partial(self.activate_group, i), i != 8)
-            nav.setToolTip(lang.caption(EXPLANATION[i]) if i < 8 else t("Examiner les archives téléchargées par APT", "Review downloaded APT archives"))
-            if i < 8:
-                self.nav_group.addButton(nav, i)
-            self.nav.append(nav)
-            rail.addWidget(nav)
-        self.nav[0].setChecked(True)
+            return item
+
+        for i, title, symbol in [(0, "Applications", "apps"), (1, t("Paquets APT", "APT packages"), "box"),
+                               (6, t("Nettoyage", "Clean up"), "brush")]:
+            nav = NavButton(title, symbol, self, partial(self.activate_group, i))
+            nav.setToolTip(lang.caption(EXPLANATION[i]) if i != 6 else
+                            t("Dépendances, configurations et cache APT", "Dependencies, settings and APT cache"))
+            self.nav_group.addButton(nav, i)
+            self.nav[i] = nav
+        section(t("Catalogue", "Catalog"))
+        self.home_button = NavButton(t("Tableau de bord", "Dashboard"), "overview", self, self.home)
+        self.nav_group.addButton(self.home_button, 10)
+        rail.addWidget(self.home_button)
+        rail.addWidget(self.nav[0])
+        rail.addWidget(self.nav[1])
+        tool("Snap & Flatpak", "layers", 1)
+        section(t("Gestion", "Management"))
+        tool(t("Stockage", "Storage"), "drive", 0)
+        tool(t("Historique", "History"), "history", 2)
+        rail.addWidget(self.nav[6])
+        tool(t("Démarrage", "Startup"), "start", 5)
+        tool(t("Tous les outils", "All tools"), "tools", 0)
         rail.addStretch()
         rail.addSpacing(12)
+        self.update_nav = tool(t("Mises à jour", "Updates"), "export", 6)
+        self.update_nav.set_count("v6.0")
+        rail.addSpacing(6)
         rail.addWidget(frame("divider"))
-        rail.addSpacing(7)
-        for text, name, slot in ((t("Accessibilité", "Accessibility"), "access", self.preferences),
-                               (t("Aide et raccourcis", "Help and shortcuts"), "help", lambda: help_dialog(self))):
-            nav = NavButton(text, name, self, slot, False)
-            rail.addWidget(nav)
-            self.nav.append(nav)
+        rail.addSpacing(6)
+        for text, name, slot in [(t("Préférences", "Preferences"), "gear", self.preferences),
+                               (t("Aide et raccourcis", "Help and shortcuts"), "help", lambda:help_dialog(self))]:
+            item = NavButton(text, name, self, slot, False)
+            rail.addWidget(item)
+            self.tools_nav.append(item)
+        self.home_button.setChecked(self.on_home)
+        self.nav[0].setChecked(not self.on_home)
         self.rail = scroll(self.sidebar, "nav", False)
         self.rail.setFocusPolicy(Qt.NoFocus)
         page.addWidget(self.rail)
         self.work = QWidget()
+        self.work.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
         self.main = layout(self.work, margin=(29, 26, 29, 23), spacing=18)
         page.addWidget(self.work, 1)
         head = layout(None, True, spacing=10)
-        self.menu = button("", self.drawer_toggle, tip=t("Ouvrir ou fermer les catégories", "Toggle categories"))
+        self.menu = button("", self.drawer_toggle, "plain", tip=t("Ouvrir ou fermer les catégories", "Toggle categories"))
         head.addWidget(self.menu)
-        self.title = FitLabel("Applications", "big")
+        self.title = FitLabel(t("Tableau de bord", "Dashboard") if self.on_home else "Applications", "big")
         head.addWidget(self.title, 1)
-        self.mode = label(t("Démonstration", "Demo") if self.demo else t("Lecture seule", "Read only") if self.readonly else t("APT local", "Local APT"), "mint")
+        self.mode = label(t("Démonstration", "Demo") if self.demo else t("Lecture seule", "Read only") if self.readonly else t("APT local", "Local APT"), "demo")
         head.addWidget(self.mode, 0, Qt.AlignVCenter)
-        self.reload_btn = button("", self.reload, tip=t("Actualiser la liste (F5)", "Refresh list (F5)"))
-        self.theme_btn = button("", self.toggle_theme, tip=t("Changer de thème", "Change theme"))
+        self.search_btn = button("", self.search_all, "plain", t("Rechercher (Ctrl + K)", "Search (Ctrl + K)"))
+        head.addWidget(self.search_btn)
+        self.reload_btn = button("", self.reload, "plain", tip=t("Actualiser la liste (F5)", "Refresh list (F5)"))
+        self.theme_btn = button("", self.toggle_theme, "plain", tip=t("Changer de thème", "Change theme"))
         self.export_btn = button(t("  Exporter", "  Export"), self.export, tip=t("Exporter les résultats au format CSV (Ctrl + E)", "Export results to CSV (Ctrl + E)"))
         for btn in (self.theme_btn, self.reload_btn, self.export_btn):
             head.addWidget(btn)
@@ -276,14 +307,32 @@ class Window(QMainWindow):
         self.warning = button(t("Voir les avertissements", "Show warnings"), self.warnings, "link")
         self.warning.hide()
         self.main.addWidget(self.warning, 0, Qt.AlignLeft)
-        bar = layout(None, True, spacing=12)
+        self.pages = QStackedWidget()
+        self.pages.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
+        self.dashboard = Dashboard(self)
+        self.pages.addWidget(self.dashboard)
+        self.catalogue_view = QWidget()
+        listing = layout(self.catalogue_view, spacing=13)
+        self.pages.addWidget(self.catalogue_view)
+        self.main.addWidget(self.pages, 1)
+        self.pages.setCurrentIndex(0 if self.on_home else 1)
+        self.filters = layout(None, True, spacing=9)
+        bar = self.filters
+        self.categories = QComboBox()
+        self.categories.setAccessibleName(t("Filtrer les paquets", "Package category"))
+        self.categories.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.categories.setMinimumContentsLength(1)
+        self.categories.addItems([lang.caption(title) for title in GROUPS]+[t("Vider le cache APT…", "Clear APT cache…")])
+        self.categories.activated.connect(self.change_category)
+        bar.addWidget(self.categories)
+
         self.search = QLineEdit()
         self.search.setClearButtonEnabled(True)
         self.search.setAccessibleName(t("Rechercher dans la catégorie", "Search category"))
         self.search.setPlaceholderText(t("Rechercher un logiciel, un paquet ou une description…", "Search for an application, package or description…"))
         self.magnify = self.search.addAction(QIcon(), QLineEdit.LeadingPosition)
         self.magnify.triggered.connect(self.focus_search)
-        self.search.setMinimumWidth(80)
+        self.search.setMinimumWidth(56)
         self.search.setToolTip(t("Rechercher dans cette catégorie (Ctrl + F)", "Search this category (Ctrl + F)"))
         self.search.setTextMargins(5, 0, 0, 0)
         bar.addWidget(self.search, 1)
@@ -291,9 +340,9 @@ class Window(QMainWindow):
         self.sorter.setAccessibleName(t("Trier la liste", "Sort list"))
         self.sorter.addItems([t("Nom (A – Z)", "Name (A – Z)"), t("Taille décroissante", "Largest first"), t("Nom du paquet", "Package name")])
         bar.addWidget(self.sorter)
-        self.main.addLayout(bar)
+        listing.addLayout(bar)
         content = layout(None, True, spacing=19)
-        self.main.addLayout(content, 1)
+        listing.addLayout(content, 1)
         self.card = frame()
         results = layout(self.card, margin=(1, 1, 1, 2), spacing=0)
         count_row = layout(None, True, margin=(16, 8, 12, 8), spacing=5)
@@ -351,6 +400,7 @@ class Window(QMainWindow):
         self.list.doubleClicked.connect(lambda _idx:self.details_dialog())
         self.model.changed.connect(self.selected)
         self.adjust_controls()
+        self.setFocus(Qt.OtherFocusReason)
 
     def design(self):
         self.colors = c = palette(self.theme)
@@ -364,31 +414,35 @@ class Window(QMainWindow):
         pal.setColor(QPalette.HighlightedText, Qt.white)
         QApplication.setPalette(pal)
         QApplication.instance().setStyleSheet(css(c, z))
-        for n in self.nav+self.tools_nav:
-            n.setIcon(icon(n.symbol, c["sidetext"], round(19*z)))
-            n.setIconSize(QSize(round(19*z), round(19*z)))
-            n.setMinimumHeight(round(38*z))
-        self.rail.setFixedWidth(round(238*z))
+        logo_px = round(32*z)
+        self.logo.setPixmap(QPixmap(str(LOGO)).scaled(logo_px, logo_px, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        for n in [*self.nav.values(), *self.tools_nav, self.quick, self.home_button]:
+            n.setIcon(icon(n.symbol, c["sidetext"], round(17*z)))
+            n.setIconSize(QSize(round(17*z), round(17*z)))
+            n.setMinimumHeight(round(37*z))
+        self.rail.setFixedWidth(round(232*z))
         self.panel.setFixedWidth(round(323*z))
-        for btn, symbol in ((self.menu, "menu"), (self.theme_btn, "sun" if self.theme != "clair" else "moon"),
+        for btn, symbol in ((self.menu, "menu"), (self.collapse_btn, "panel"), (self.search_btn, "search"), (self.theme_btn, "sun" if self.theme != "clair" else "moon"),
                            (self.export_btn, "export"), (self.reload_btn, "refresh")):
             btn.setIcon(icon(symbol, c["text"], round(18*z)))
             btn.setIconSize(QSize(round(18*z), round(18*z)))
-            btn.setFixedHeight(round(42*z))
-            if not btn.text().strip():
-                btn.setFixedWidth(round(43*z))
+            btn.setFixedHeight(round(35*z))
+            if btn is not self.export_btn:
+                btn.setFixedWidth(round(35*z))
         self.magnify.setIcon(icon("search", c["quiet"], 20))
-        self.sorter.setMinimumHeight(round(45*z))
-        self.search.setMinimumHeight(round(45*z))
+        self.sorter.setMinimumHeight(round(42*z))
+        self.categories.setMinimumHeight(round(42*z))
+        self.search.setMinimumHeight(round(42*z))
+        self.dashboard.scale()
         self.list.doItemsLayout()
         self.adapt()
         self.selected()
 
     def bindings(self):
-        for key, slot in [("Ctrl+T", self.tools), ("Ctrl+F", self.focus_search), ("F5", self.reload),
+        for key, slot in [("Ctrl+K", self.search_all), ("Alt+0", self.home), ("Ctrl+T", self.tools), ("Ctrl+F", self.focus_search), ("F5", self.reload),
                          ("Ctrl+E", self.export), ("Ctrl+,", self.preferences),
-                         ("Ctrl+Return", lambda:self.preview(self.detail.purge.isChecked())),
-                         ("Ctrl+Enter", lambda:self.preview(self.detail.purge.isChecked())),
+                         ("Ctrl+Return", self.preview_shortcut),
+                         ("Ctrl+Enter", self.preview_shortcut),
                          ("Ctrl++", partial(self.scale, 1)), ("Ctrl+=", partial(self.scale, 1)),
                          ("Ctrl+-", partial(self.scale, -1)), ("Ctrl+0", partial(self.scale, 0)),
                          ("F1", lambda:help_dialog(self)), ("Escape", self.escape),
@@ -419,57 +473,126 @@ class Window(QMainWindow):
             self.adapt()
 
     def adapt(self):
-        width = self.width()/self.zoom
-        narrow = width < 875
-        self.compact = width < 1030
-        self.rail.setVisible(not narrow or self.drawer)
-        self.menu.setVisible(narrow)
+        z = self.zoom
+        width = self.width()/z
+        narrow = width < 926
+        rail_shown = self.drawer if narrow else not self.collapsed
         if not narrow:
             self.drawer = False
+        self.rail.setVisible(rail_shown)
+        self.menu.setVisible(not rail_shown)
+        rail_px = self.width() if narrow else round(232*z)
+        self.rail.setFixedWidth(rail_px)
+        self.work.setVisible(not (narrow and self.drawer))
+        self.collapse_btn.setToolTip(t("Fermer le menu", "Close menu") if narrow else
+                                     t("Réduire le menu", "Collapse menu"))
+        self.collapse_btn.setAccessibleName(self.collapse_btn.toolTip())
+        avail = width - (232 if rail_shown and not narrow else 0)
+        if self.on_home:
+            self.title.set_value(t("Accueil", "Home") if avail < 340 else t("Tableau de bord", "Dashboard"))
+        self.compact = avail < 803
         self.panel.setVisible(not self.compact and bool(self.targets()))
         self.more.setVisible(self.compact)
-        self.mode.setVisible(width >= 720)
-        self.search.setPlaceholderText(t("Rechercher…", "Search…") if width < 720 else
-                                      t("Rechercher un logiciel, un paquet ou une description…", "Search for an application, package or description…"))
-        self.export_btn.setText(t("  Exporter", "  Export") if width > 965 else "")
-        self.export_btn.setMaximumWidth(16777215 if width > 965 else round(43*self.zoom))
-        self.export_btn.setMinimumWidth(round((112 if width > 965 else 43)*self.zoom))
-        self.theme_btn.setVisible(width > 445)
-        self.export_btn.setVisible(width > 390)
-        self.sorter.setVisible(width > 485)
-        self.context.setVisible(width > 480 or self.job is not None)
-        if narrow and self.drawer:
-            self.work.hide()
-            self.rail.setFixedWidth(self.width())
-        else:
-            self.work.show()
-            self.rail.setFixedWidth(round(238*self.zoom))
-        short = self.height()/self.zoom < 640
-        pad = 11 if self.compact or short else 26
-        self.main.setContentsMargins(pad, pad, pad, pad)
-        self.main.setSpacing(8 if short else 15)
+        self.mode.setVisible(avail >= 605)
+        self.search.setPlaceholderText(t("Rechercher…", "Search…") if avail < 850 else
+                                       t("Rechercher un nom ou une description…", "Search for a name or description…"))
+        expanded = avail >= 790
+        self.export_btn.setText(t("  Exporter", "  Export") if expanded else "")
+        self.export_btn.setFixedWidth(round((116 if expanded else 44)*z))
+        self.export_btn.setVisible(not self.on_home and avail >= 360)
+        self.search_btn.setVisible(self.on_home and not rail_shown and avail >= 320)
+        self.theme_btn.setVisible(avail >= 283)
+        self.sorter.setVisible(avail >= 593)
+        self.categories.setFixedWidth(round((197 if avail > 650 else 156 if avail >= 385 else 107)*z))
+        self.categories.setToolTip(self.categories.currentText())
+        self.context.setVisible((not self.on_home and avail > 490 and self.height()/z >= 450) or self.job is not None)
+        tall = self.height()/z >= 675
+        pad = round((25 if avail > 785 else 16 if avail > 500 else 10)*z)
+        pad += round(max(0, avail-1680)*z/2)
+        vert = round((19 if tall else 11)*z)
+        self.main.setContentsMargins(pad, vert, pad, vert)
+        self.main.setSpacing(round((15 if tall else 9)*z))
+        self.filters.setDirection(self.filters.TopToBottom if avail < 310 else self.filters.LeftToRight)
+        if avail < 310:
+            self.categories.setMinimumWidth(1)
+            self.categories.setMaximumWidth(16777215)
+        self.check_caption()
+        self.dashboard.reflow()
 
     def drawer_toggle(self):
-        if self.width()/self.zoom >= 875:
-            self.drawer = False
-            return
-        self.drawer = not self.drawer
+        if self.width()/self.zoom >= 926:
+            self.collapsed = not self.collapsed
+        else:
+            self.drawer = not self.drawer
         self.adapt()
-        (self.nav[self.group] if self.drawer else self.search).setFocus()
+        if self.drawer:
+            self.home_button.setFocus()
+        elif not self.on_home:
+            self.search.setFocus()
+        else:
+            self.menu.setFocus()
 
     def escape(self):
         if self.drawer:
             self.drawer_toggle()
+        elif self.on_home:
+            self.dashboard.graph.pick(self.dashboard.graph.default_cursor)
         elif self.search.text():
             self.search.clear()
         else:
             self.clear_marks()
 
+    def home(self):
+        if self.job or not self.data:
+            return
+        self.drawer = False
+        self.on_home = True
+        self.dashboard.verticalScrollBar().setValue(0)
+        self.pages.setCurrentWidget(self.dashboard)
+        self.title.set_value(t("Tableau de bord", "Dashboard"))
+        self.home_button.setChecked(True)
+        self.adapt()
+
+    def open_package(self, key):
+        if not self.data or self.job:
+            return
+        self.activate_group(0)
+        for i, row in enumerate(self.model.rows):
+            if row.key == key:
+                index = self.model.index(i)
+                self.list.setCurrentIndex(index)
+                self.list.scrollTo(index, QAbstractItemView.EnsureVisible)
+                if self.compact:
+                    self.details_dialog()
+                else:
+                    self.list.setFocus()
+                return
+
+    def preview_shortcut(self):
+        if not self.on_home and not self.drawer:
+            self.preview(self.detail.purge.isChecked())
+
+    def search_all(self):
+        if self.job:
+            return
+        if self.on_home or self.group != 1:
+            self.activate_group(1)
+        self.focus_search()
+
     def focus_search(self):
+        if self.job:
+            return
+        if self.on_home:
+            self.activate_group(1)
         self.drawer = False
         self.adapt()
         self.search.setFocus()
         self.search.selectAll()
+
+    def change_category(self, index):
+        if index == 8:
+            self.categories.setCurrentIndex(self.group)
+        self.activate_group(index)
 
     def save_settings(self):
         self.settings.setValue("theme", self.theme)
@@ -515,15 +638,18 @@ class Window(QMainWindow):
         self.save_settings()
 
     def activate_group(self, group):
-        if self.job:
+        if self.job or group not in range(9):
             return
         self.drawer = False
         if group == 8:
             self.adapt()
             self.show_cache()
             return
+        self.on_home = False
+        self.pages.setCurrentWidget(self.catalogue_view)
         self.group = group
-        self.nav[group].setChecked(True)
+        self.categories.setCurrentIndex(group)
+        self.nav[0 if group == 0 else 6 if group >= 6 else 1].setChecked(True)
         self.title.set_value(lang.caption(TITLES[group]))
         self.title.setToolTip(lang.caption(EXPLANATION[group]))
         self.context.setText(lang.caption(EXPLANATION[group]))
@@ -557,20 +683,30 @@ class Window(QMainWindow):
             self.anim = None
 
     def loaded(self, data):
+        result = None
+        if isinstance(data, tuple):
+            data, result = data
+        was_home = self.on_home
         self.data = data
+        self.dashboard.refresh(data, result or metrics.snapshot(demo=data.demo))
         self.demo = data.demo
         self.locked = self.demo or self.readonly
         self.mode.setText(t("Démonstration", "Demo") if self.demo else t("Lecture seule", "Read only") if self.locked else t("APT local", "Local APT"))
         self.setWindowTitle("PaqLift" + (t(" — Démonstration", " — Demo") if self.demo else t(" — Lecture seule", " — Read only") if self.locked else ""))
         values = list(data.entries.values())
         self.full_kib = sum(p.kib or 0 for p in values if not p.residual)
-        counts = [sum(p.matches(i) for p in values) for i in range(8)]
-        for i, count in enumerate(counts):
-            self.nav[i].set_count("?" if (i == 6 and not data.orphans_known or i == 3 and not data.marks_known)
-                                  else count)
+        counts = {i:sum(p.matches(i) for p in values) for i in self.nav}
+        for i, count in counts.items():
+            self.nav[i].set_count("?" if i == 6 and not data.orphans_known else count)
         self.warning.setVisible(bool(data.warnings))
         self.warning.setText(t(f"{len(data.warnings)} avertissement(s) sur l’inventaire  ·  Consulter", f"Inventory warnings ({len(data.warnings)})  ·  Review"))
-        self.activate_group(1 if self.group == 0 and not counts[0] else self.group)
+        if was_home:
+            self.group = 1 if self.group == 0 and not counts[0] else self.group
+            self.model.marked.clear()
+            self.filter_rows()
+            self.home()
+        else:
+            self.activate_group(1 if self.group == 0 and not counts[0] else self.group)
         self.adjust_controls()
         self.maybe_open_tools()
 
@@ -620,6 +756,13 @@ class Window(QMainWindow):
         p = self.current()
         return [p] if p else []
 
+    def check_caption(self):
+        if self.width()/self.zoom < 310:
+            self.all.setText(t("Décocher", "Uncheck") if self.model.marked else t("Cocher", "Check"))
+        else:
+            self.all.setText(t("Tout décocher", "Uncheck all") if self.model.marked else t("Tout cocher", "Check all"))
+        self.all.setAccessibleName(self.all.text())
+
     def selected(self):
         if not hasattr(self, "panel"):
             return
@@ -633,8 +776,7 @@ class Window(QMainWindow):
         picked = t("1 paquet coché", "1 package checked") if n == 1 else t(f"{n} paquets cochés", f"{n} packages checked")
         self.foot_text.set_value(picked if n else t("Espace pour cocher   ·   Entrée pour les détails", "Space to check   ·   Enter for details"))
         self.unmark.setVisible(bool(n))
-        self.all.setText(t("Tout décocher", "Uncheck all") if n else t("Tout cocher", "Check all"))
-        self.all.setAccessibleName(self.all.text())
+        self.check_caption()
         self.more.setText(t("Sélection", "Selection") if n else t("Détails", "Details"))
         self.more.setAccessibleName(self.more.text())
         has = bool(self.targets())
@@ -679,7 +821,7 @@ class Window(QMainWindow):
     def export(self):
         if self.debounce.isActive():
             self.filter_rows()
-        if self.job or not self.model.rows:
+        if self.job or self.on_home or not self.model.rows:
             return
         name = "PaqLift-demo.csv" if self.demo else t("PaqLift-inventaire.csv", "PaqLift-inventory.csv")
         dest, _ = QFileDialog.getSaveFileName(self, t("Exporter les résultats", "Export results"), name, t("Fichier CSV (*.csv)", "CSV file (*.csv)"))
@@ -692,9 +834,13 @@ class Window(QMainWindow):
 
     def adjust_controls(self):
         idle = not self.job
-        for widget in [*self.nav[:10], *self.tools_nav, self.search, self.sorter, self.reload_btn, self.list,
+        for widget in [*self.nav.values(), *self.tools_nav, self.search, self.sorter, self.reload_btn, self.list,
+                       self.categories, self.home_button, self.quick, self.search_btn, self.dashboard,
                        self.detail.preview, self.unmark, self.more, self.detail.purge]:
             widget.setEnabled(idle)
+        if not self.data:
+            self.dashboard.setEnabled(False)
+            self.home_button.setEnabled(False)
         self.export_btn.setEnabled(idle and bool(self.model.rows))
         self.all.setEnabled(idle and bool(self.model.rows or self.model.marked))
         if idle:
@@ -738,15 +884,20 @@ class Window(QMainWindow):
         if self.demo:
             self.loaded(demo_catalogue())
         else:
-            self.run(t("Lecture des paquets et des dépendances…", "Reading packages and dependencies…"), scan, self.loaded, self.unavailable)
+            self.run(t("Lecture des paquets et des dépendances…", "Reading packages and dependencies…"), metrics.inventory, self.loaded, self.unavailable)
 
     def unavailable(self, reason):
         self.data = None
+        self.on_home = False
+        self.pages.setCurrentWidget(self.catalogue_view)
+        self.nav[1].setChecked(True)
+        self.title.set_value(t("Inventaire", "Inventory"))
+        self.adapt()
         self.model.marked.clear()
         self.model.load([])
         self.stack.setCurrentIndex(1)
         self.warning.hide()
-        for item in self.nav[:8]:
+        for item in self.nav.values():
             item.set_count("?")
         self.no_rows.setText(t("Inventaire indisponible", "Inventory unavailable"))
         self.empty_help.setText(reason[:320])
@@ -825,7 +976,9 @@ def application():
 
 def main():
     opts = argparse.ArgumentParser(description="Explorer les logiciels APT et vérifier les retraits.")
+    opts.add_argument("--catalogue", "--catalog", action="store_true", help="Ouvrir les applications APT")
     opts.add_argument("--outils", "--tools", action="store_true", help="Open tools / ouvrir les outils")
+    opts.add_argument("--theme", choices=("sombre", "clair", "contraste"), help="Thème de l’interface")
     opts.add_argument("--lang", choices=("fr", "en"), help="Français ou anglais")
     opts.add_argument("--demo", action="store_true", help="Découvrir des paquets fictifs sans accès à APT")
     opts.add_argument("--lecture-seule", action="store_true", help="Désactiver toute modification")
@@ -835,14 +988,16 @@ def main():
         opts.error("Lancez PaqLift depuis votre session utilisateur, sans sudo.")
     app = application()
     settings = QSettings("PaqLift", "PaqLift")
+    if args.theme:
+        settings.setValue("theme", args.theme)
     if args.lang:
         settings.setValue("language", args.lang)
     if not args.demo and not args.lecture_seule and Path(__file__).resolve().parent == tr.LIB:
         QTimer.singleShot(500, desktop.create_once)
     while True:
-        gui = Window(args.demo, args.lecture_seule, settings)
+        gui = Window(args.demo, args.lecture_seule, settings, overview=not args.catalogue)
         bounds = app.primaryScreen().availableGeometry()
-        gui.resize(min(1240, bounds.width()-36), min(830, bounds.height()-62))
+        gui.resize(min(1340, bounds.width()-32), min(885, bounds.height()-60))
         gui.show()
         if args.outils:
             if args.demo:

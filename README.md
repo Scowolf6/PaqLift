@@ -1,31 +1,43 @@
 <div align="center">
   <img src="assets/paqlift-256.png" alt="" width="104">
   <h1>PaqLift</h1>
-  <p><strong>Gérez vos applications Ubuntu et vérifiez les retraits prévus par APT.</strong></p>
-  <p>APT · Snap · Flatpak &nbsp; | &nbsp; Python et Qt &nbsp; | &nbsp; 5.0.0 &nbsp; | &nbsp; GPL v3</p>
+  <p><strong>Suivez l’activité de vos logiciels et vérifiez chaque retrait APT.</strong></p>
+  <p>APT · Snap · Flatpak &nbsp; | &nbsp; Python et Qt &nbsp; | &nbsp; 6.0.0 &nbsp; | &nbsp; GPL v3</p>
   <p><a href="#installation">Installer</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/publication.md">Publier sur votre GitHub</a> · <a href="#accessibilité">Accessibilité</a> · <a href="CONTRIBUTING.md">Contribuer</a> · <a href="CHANGELOG.md">Nouveautés</a></p>
 </div>
 
-![PaqLift en mode démonstration. La liste des applications affiche Blender et sa fiche de 374 Mio.](docs/captures/applications.png)
+![PaqLift 6 en mode sombre. Vue des paquets, activité sur 30 jours, taille des applications et occupation du disque. Données de démonstration.](docs/captures/sombre.png)
 
 PaqLift rassemble le catalogue APT, les applications Snap et Flatpak, les outils de stockage et les préférences de démarrage de votre session Linux. L’interface est disponible en français et en anglais.
 
 Supprimer une bibliothèque peut entraîner le retrait d’autres logiciels. PaqLift montre d’abord les paquets supplémentaires qu’APT prévoit de retirer. Vous pouvez examiner la liste, enregistrer le plan ou annuler sans saisir votre mot de passe.
 
 <details>
-<summary>Voir la démonstration animée de 11 secondes</summary>
+<summary>Voir la démonstration animée</summary>
 
-![Recherche de Blender, simulation, vérification de deux dépendances fictives, tri par taille et passage au thème sombre](docs/captures/visite.gif)
+![Survol du graphique, changement de thème, recherche, simulation de retrait et tri par taille](docs/captures/visite.gif)
 
 Dans l’exemple fictif, le retrait de Blender entraînerait celui de deux extensions. La fenêtre les place en tête de liste et affiche une estimation de 411 Mio. Le mode démonstration interdit toute modification.
 </details>
 
+## Le tableau de bord
+
+Le tableau de bord réunit le nombre d’applications APT, les paquets installés, les dépendances proposées au nettoyage, les applications les plus volumineuses et l’occupation du disque système. Cliquez sur une carte pour ouvrir la liste correspondante. Aucune carte ne lance de suppression.
+
+La courbe résume les installations, mises à niveau, retraits et purges du journal local de dpkg sur **7, 30 ou 90 jours**. Passez la souris sur un point ou utilisez les flèches du clavier. Les points des trois cartes représentent la proportion de paquets du groupe. Les jours sans historique disponible restent distincts des jours sans opération.
+
+| Mode clair | Fenêtre compacte de 736 × 590 |
+| :---: | :---: |
+| [![Tableau de bord clair](docs/captures/clair.png)](docs/captures/clair.png) | [![Navigation réduite et cartes compactes](docs/captures/compact.png)](docs/captures/compact.png) |
+
+Le premier lancement utilise le thème sombre si aucune préférence n’existe. Cliquez sur le soleil ou la lune pour changer de thème. Les petites fenêtres replient la barre latérale et les cartes se placent en colonne lorsque la largeur le demande.
+
 ## Installation
 
-Vous pouvez passer directement de **PaqLift 4** ou **UninstallPro 3** à la version 5. Son paquet Debian conserve le nom `uninstallpro` pour permettre la mise à jour sans désinstallation préalable. Fermez l’ancienne fenêtre, puis ouvrez un terminal dans le dossier contenant le paquet de la version 5.0.0.
+Vous pouvez passer directement de **PaqLift 5**, **PaqLift 4** ou **UninstallPro 3** à la version 6. Son paquet Debian conserve le nom `uninstallpro` pour permettre la mise à jour sans désinstallation préalable. Fermez l’ancienne fenêtre, puis ouvrez un terminal dans le dossier contenant le paquet de la version 6.0.0.
 
 ```bash
-sudo apt install ./PaqLift_5.0.0_all.deb
+sudo apt install ./PaqLift_6.0.0_all.deb
 paqlift --installer-icone
 paqlift
 ```
@@ -34,12 +46,14 @@ paqlift
 
 **Depuis le ZIP Git** — Ouvrez un terminal dans le dossier extrait et lancez `sh ./installer.sh`. Le script vérifie l’empreinte du paquet, invoque APT, prépare l’icône dans votre session et ouvre PaqLift. N’utilisez `sudo` que pour la commande APT.
 
-Pour construire le paquet depuis le dépôt, exécutez `./construire-deb.sh` puis `sudo apt install ./dist/PaqLift_5.0.0_all.deb`. La construction fonctionne sans privilèges. APT installe les dépendances nécessaires à l’interface.
+Pour construire le paquet depuis le dépôt, exécutez `./construire-deb.sh` puis `sudo apt install ./dist/PaqLift_6.0.0_all.deb`. La construction fonctionne sans privilèges. APT installe les dépendances nécessaires à l’interface.
 
 | Pour… | Lancer |
 | --- | --- |
 | Découvrir l’application sur un inventaire fictif | `paqlift --demo` |
 | Examiner son poste sans autoriser de modification | `paqlift --lecture-seule` |
+| Ouvrir directement le catalogue APT | `paqlift --catalogue` |
+| Choisir un thème | `paqlift --theme sombre`, `clair` ou `contraste` |
 | Ouvrir les outils ou réparer l’icône | `paqlift --outils` |
 | Vérifier l’installation sans démarrer Qt | `paqlift --diagnostic` |
 | Choisir la langue | `paqlift --lang en` ou `paqlift --lang fr` |
@@ -47,9 +61,9 @@ Pour construire le paquet depuis le dépôt, exécutez `./construire-deb.sh` pui
 
 Lancez PaqLift depuis votre session habituelle. L’interface n’a pas besoin de privilèges administrateur. Les opérations réelles exigent la version installée et un agent graphique polkit.
 
-## Les nouveautés de la version 5
+## Les outils
 
-Ouvrez **Outils et stockage** avec **Ctrl + T**.
+Ouvrez **Tous les outils** avec **Ctrl + T**.
 
 ![La partition système, les volumes APT, Snap et Flatpak et le classement par taille sur les données de démonstration.](docs/captures/stockage.png)
 
@@ -72,7 +86,9 @@ Les captures et l’animation utilisent des données fictives. Les commandes de 
 
 ## Du logiciel au plan de retrait
 
-1. **Retrouvez le bon paquet.** Cherchez un nom, une description ou une architecture. Ouvrez *Tous les paquets* si le programme ne fournit aucun lanceur.
+![Liste des applications APT, tri, sélection et fiche de Blender](docs/captures/applications.png)
+
+1. **Retrouvez le bon paquet.** Ouvrez *Applications* ou *Paquets APT*. Utilisez **Ctrl + K** pour chercher dans tous les paquets. Les catégories sont regroupées dans la liste déroulante.
 2. **Comparez les tailles.** Triez par volume et consultez la part de chaque logiciel dans le total installé connu.
 3. **Examinez l’impact.** Cochez un ou plusieurs paquets. Simulez un retrait simple ou une purge. Les retraits supplémentaires sont signalés séparément.
 4. **Décidez en connaissance de cause.** Enregistrez le plan ou annulez. Si vous confirmez, PaqLift recalcule le plan et compare les opérations avant l’appel à dpkg.
@@ -81,15 +97,15 @@ Les captures et l’animation utilisent des données fictives. Les commandes de 
 
 ### Nettoyage
 
-La rubrique **Dépendances** reprend les suggestions de la simulation APT. **Configurations** permet d’examiner les restes de paquets déjà retirés. **Cache APT** estime le volume des archives avant de proposer leur nettoyage. Les exports CSV reprennent la liste filtrée et sont enregistrés localement.
+Dans **Nettoyage**, le filtre **Dépendances** reprend les suggestions de la simulation APT. **Configurations** permet d’examiner les restes de paquets déjà retirés. **Vider le cache APT…** estime le volume des archives avant de proposer leur nettoyage. Les exports CSV reprennent la liste filtrée et sont enregistrés localement.
 
 ## Accessibilité
 
-Utilisez **Ctrl + F** pour chercher, les **flèches** pour parcourir, **Espace** pour cocher et **Ctrl + Entrée** pour simuler. **F1** ouvre l’aide. Le menu **Accessibilité** propose le français ou l’anglais, trois thèmes, une taille de texte de 100 à 200 % et la réduction des animations. Sur une petite fenêtre, la fiche s’ouvre avec **Entrée**.
+Utilisez **Alt + 0** pour revenir au tableau de bord, **Ctrl + F** pour chercher, les **flèches** pour parcourir, **Espace** pour cocher et **Ctrl + Entrée** pour simuler. **F1** ouvre l’aide. Le menu **Préférences** propose le français ou l’anglais, trois thèmes, une taille de texte de 100 à 200 % et la réduction des animations. Sur une petite fenêtre, la fiche s’ouvre avec **Entrée**.
 
-| Thème sombre | Contraste élevé et texte agrandi |
+| Gestion des applications | Contraste élevé et texte agrandi |
 | :---: | :---: |
-| [![Thème sombre](docs/captures/sombre.png)](docs/captures/sombre.png) | [![Contraste élevé à 150 %](docs/captures/contraste.png)](docs/captures/contraste.png) |
+| [![Applications](docs/captures/applications.png)](docs/captures/applications.png) | [![Contraste élevé à 150 %](docs/captures/contraste.png)](docs/captures/contraste.png) |
 
 ## Périmètre et précautions
 

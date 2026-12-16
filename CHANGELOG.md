@@ -1,5 +1,14 @@
 # Historique des versions
 
+## 6.0.0 — 16 décembre 2026
+
+- Tableau de bord interactif avec activité dpkg, classement des applications et utilisation du disque.
+- Courbe lumineuse sur 7, 30 ou 90 jours. Navigation à la souris et au clavier.
+- Mode sombre par défaut, mode clair et contraste élevé. Les préférences précédentes sont conservées.
+- Menu repliable et réorganisation des cartes, des filtres et des outils selon la largeur disponible et le zoom.
+- Accès au catalogue avec `paqlift --catalogue`, à la recherche globale avec Ctrl + K et au tableau de bord avec Alt + 0.
+- Conservation des lanceurs et de l’identifiant Debian de la version 5.
+
 ## 5.0.0 — 16 décembre 2026
 
 - Lanceur `paqlift.desktop`, icône de secours et raccourci de bureau personnel. Ajout de `--installer-icone` et `--diagnostic`.

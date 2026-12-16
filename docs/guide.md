@@ -1,37 +1,49 @@
 # Prendre en main PaqLift
 
-PaqLift 5.0 met à jour PaqLift 4.0 et UninstallPro 3.0. Le paquet conserve le nom technique `uninstallpro` pour que dpkg reconnaisse la mise à jour. Le menu des applications affiche **PaqLift**. L’ancienne commande fonctionne toujours.
+PaqLift 6.0 met à jour PaqLift 5, PaqLift 4 et UninstallPro 3. Le paquet conserve le nom technique `uninstallpro` pour que dpkg reconnaisse la mise à jour. Le menu des applications affiche **PaqLift**. L’ancienne commande fonctionne toujours.
 
 ## Installation et mise à jour
 
 Fermez l’ancienne fenêtre. Ouvrez un terminal dans le dossier qui contient le fichier téléchargé et vérifiez le plan proposé par APT avant de confirmer.
 
 ~~~bash
-sudo apt install ./PaqLift_5.0.0_all.deb
+sudo apt install ./PaqLift_6.0.0_all.deb
 paqlift --installer-icone
 paqlift --version
 paqlift
 ~~~
 
-La version attendue est **5.0.0**. L’installation peut télécharger les dépendances Qt. Si le menu conserve l’ancien nom, déconnectez puis rouvrez votre session. Lancez l’interface avec votre compte habituel. Une session graphique avec agent polkit est nécessaire pour les modifications.
+La version attendue est **6.0.0**. L’installation peut télécharger les dépendances Qt. Si le menu conserve l’ancien nom, déconnectez puis rouvrez votre session. Lancez l’interface avec votre compte habituel. Une session graphique avec agent polkit est nécessaire pour les modifications.
 
 ### Trouver le lanceur
 
 - Appuyez sur la touche **Super**, puis cherchez **PaqLift**. Le raccourci du menu utilise désormais `paqlift.desktop`. Si l’ancien favori ne fonctionne plus, retirez-le du dock, ouvrez PaqLift et épinglez sa nouvelle icône.
 - Au premier démarrage normal du paquet installé, PaqLift tente de créer un raccourci dans le dossier Bureau défini par XDG. Si vous le supprimez après sa création, il ne réapparaît pas au lancement suivant.
-- La commande `paqlift --installer-icone` et la page **Outils et stockage → Icône du bureau** réparent le raccourci. Elles s’utilisent depuis la session graphique, sans sudo. Le fichier est nommé `PaqLift.desktop`. Un fichier étranger portant ce nom est conservé.
+- La commande `paqlift --installer-icone` et la page **Tous les outils → Icône du bureau** réparent le raccourci. Elles s’utilisent depuis la session graphique, sans sudo. Le fichier est nommé `PaqLift.desktop`. Un fichier étranger portant ce nom est conservé.
 - Si l’icône apparaît comme un document, ouvrez le menu du clic droit et choisissez **Autoriser le lancement**. Un bureau qui masque les fichiers peut conserver un raccourci invisible. Le menu des applications et le dock restent utilisables.
 - Si aucune fenêtre ne s’ouvre, exécutez `paqlift --diagnostic` et `dpkg-query -W uninstallpro`. Les erreurs du démarrage graphique sont enregistrées dans `~/.local/state/paqlift/launch.log`, ou dans le dossier défini par `XDG_STATE_HOME`. Vérifiez le contenu avant de le partager.
 
+## Lire le tableau de bord
+
+Le tableau de bord est la page de démarrage. Les cartes du haut sont des raccourcis vers les listes APT. Chaque point représente environ un quarantième du nombre de paquets installés. Le nombre et la taille sont aussi écrits en toutes lettres ou en chiffres. Les dépendances proposées par APT exigent une vérification.
+
+- Sélectionnez **7 j**, **30 j** ou **90 j** pour modifier la courbe. Survolez-la ou cliquez sur une date puis utilisez les flèches. Les touches Début et Fin accèdent aux deux extrémités.
+- Les opérations correspondent aux lignes d’installation, de mise à niveau, de retrait et de purge des fichiers locaux `dpkg.log` et de leurs rotations lisibles. Une commande concernant plusieurs paquets peut produire plusieurs opérations. Les événements Snap et Flatpak sont exclus du tracé.
+- Une journée sans trace disponible ne reçoit pas la valeur zéro. Une période incomplète est signalée par « partiel ». Les valeurs du mode démo sont fictives.
+- Cliquez sur une application du classement pour consulter sa fiche. **Tout voir** ouvre le catalogue trié par taille décroissante. La flèche de la carte **Disque système** ouvre le détail du stockage.
+- Le menu devient compact quand la largeur diminue. Ouvrez-le avec l’icône en haut à gauche ou **Ctrl + M**. Si les cartes ne tiennent plus côte à côte, faites défiler la page verticalement.
+
+Le thème sombre est proposé par défaut. Une préférence précédente reste prioritaire. Le bouton soleil ou lune en haut de la fenêtre permet de passer d’un thème à l’autre. Vous pouvez aussi lancer `paqlift --theme sombre`, `paqlift --theme clair` ou `paqlift --theme contraste`. PaqLift mémorise votre choix.
+
 ## Essayer sans risque de retrait
 
-- **Démonstration** avec `paqlift --demo`. Explorez l’inventaire fictif, ouvrez Blender et simulez son retrait. Deux extensions fictives apparaissent en tête de liste. Aucun accès à APT n’est nécessaire.
+- **Démonstration** avec `paqlift --demo`. Explorez l’inventaire fictif, ouvrez **Applications**, choisissez Blender et simulez son retrait. Deux extensions fictives apparaissent en tête de liste. Aucun accès à APT n’est nécessaire.
 - **Lecture seule** avec `paqlift --lecture-seule`. Consultez vos paquets réels et simulez un retrait. Les actions administratives sont indisponibles.
 - **Mode normal** avec `paqlift`. Seule la version installée propose de valider une opération. Polkit gère l’authentification.
 
 ## Examiner un retrait
 
-1. Recherchez un logiciel dans **Applications** ou ouvrez **Tous les paquets**. La recherche porte sur la catégorie active et ignore les accents.
+1. Ouvrez **Applications** ou **Paquets APT**. La liste déroulante contient les filtres, notamment les paquets manuels, les bibliothèques et les composants système. La commande `paqlift --catalogue` accède directement à la liste. La recherche porte sur la catégorie active et ignore les accents.
 2. Ouvrez la fiche avec **Entrée**. Pour un retrait groupé, cochez chaque paquet. Les coches ont priorité sur la ligne surlignée. Un filtre peut en masquer certaines. **Voir la sélection** permet de les relire. Changer de catégorie les réinitialise.
 3. Gardez **Purger les configurations** décoché pour conserver les configurations système gérées par dpkg. Cochez cette option pour demander leur purge. Elle ne garantit pas l’effacement des données personnelles.
 4. Lancez la simulation. Les paquets supplémentaires figurent en premier. Vérifiez chaque nom et consultez **Sortie APT**. La taille affichée additionne les tailles installées connues. L’espace récupéré peut différer.
@@ -41,12 +53,14 @@ L’inventaire et les plans exportés restent sur votre ordinateur. Ils peuvent 
 
 ## Nettoyage
 
+Ouvrez **Nettoyage** et utilisez la liste déroulante à côté de la recherche.
+
 - **Dépendances** regroupe les paquets signalés par la simulation du nettoyage automatique d’APT. Vérifiez chaque paquet. Pour traiter tout le groupe, cliquez sur **Tout cocher** puis simulez le retrait. La limite est de 512 paquets par lot.
 - **Configurations** regroupe les paquets déjà retirés pour lesquels dpkg signale des configurations restantes. La purge est alors la seule action proposée.
-- **Cache APT** indique la taille des archives .deb complètes. Le nettoyage supprime aussi les téléchargements partiels. Les programmes installés restent en place. Le nettoyage est limité au chemin APT standard.
+- **Vider le cache APT…** indique la taille des archives .deb complètes. Le nettoyage supprime aussi les téléchargements partiels. Les programmes installés restent en place. Le nettoyage est limité au chemin APT standard.
 - **Manuels** reflète la marque d’installation APT. Ubuntu peut avoir préinstallé ces paquets.
 
-## Outils et stockage
+## Tous les outils
 
 Utilisez **Ctrl + T** ou `paqlift --outils`. Sur un écran étroit, choisissez la page dans la liste déroulante. Le bouton d’actualisation relit les données de l’outil. F5 dans la fenêtre principale relit le catalogue APT.
 
@@ -76,15 +90,18 @@ Le repérage s’appuie sur le nom d’un logiciel retiré et les dossiers direc
 
 ## Accessibilité
 
-Ouvrez **Accessibilité** pour choisir le français ou l’anglais, changer le thème, agrandir le texte de 100 à 200 % ou réduire les animations. Les préférences sont enregistrées avec Qt dans les paramètres de votre compte. Sur un écran étroit, le menu réunit les catégories et le bouton **Détails** ouvre la fiche.
+Ouvrez **Préférences** pour choisir le français ou l’anglais, changer le thème, agrandir le texte de 100 à 200 % ou réduire les animations. Les préférences sont enregistrées avec Qt dans les paramètres de votre compte. Sur un écran étroit, le menu réunit les catégories et le bouton **Détails** ouvre la fiche.
 
 | Raccourci | Fonction |
 | --- | --- |
 | Tab / Maj + Tab | Parcourir les commandes |
-| Ctrl + F | Rechercher |
+| Alt + 0 | Tableau de bord |
+| Ctrl + K | Chercher dans tous les paquets APT |
+| Ctrl + F | Chercher dans la catégorie active |
+| Flèches gauche et droite sur la courbe | Consulter les jours successifs |
 | Ctrl + T | Ouvrir les outils |
 | Alt + 1 à 8 | Ouvrir une catégorie |
-| Ctrl + M | Ouvrir ou fermer le menu compact |
+| Ctrl + M | Replier ou déployer la barre latérale |
 | Flèches / Espace | Parcourir et cocher |
 | Ctrl + A dans la liste | Cocher les résultats |
 | Entrée / Ctrl + Entrée | Ouvrir les détails / simuler |

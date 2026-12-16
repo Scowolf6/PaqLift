@@ -9,7 +9,7 @@ body:
     id: versions
     attributes:
       label: Distribution, bureau et version de PaqLift
-      placeholder: Ubuntu 24.04, GNOME, PaqLift 5.0.0
+      placeholder: Ubuntu 24.04, GNOME, PaqLift 6.0.0
     validations:
       required: true
   - type: dropdown

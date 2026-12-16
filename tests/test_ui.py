@@ -22,7 +22,7 @@ class Interface(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.prefs = QSettings(str(Path(self.temp.name)/"qa.ini"), QSettings.IniFormat)
-        self.w = Window(True, settings=self.prefs)
+        self.w = Window(True, settings=self.prefs, overview=False)
         self.w.show()
         self.w.activateWindow()
         QTest.qWait(20)
@@ -65,7 +65,7 @@ class Interface(unittest.TestCase):
         self.w.nav[6].click()
         self.assertEqual(len(self.w.model.rows), 2)
         self.w.all.click()
-        self.w.nav[7].click()
+        self.w.categories.activated.emit(7)
         self.assertFalse(self.w.model.marked)
         self.assertFalse(self.w.detail.purge.isEnabled())
         self.assertTrue(self.w.detail.purge.isChecked())
@@ -80,7 +80,8 @@ class Interface(unittest.TestCase):
         self.assertFalse(self.w.panel.isVisible())
         self.w.menu.click()
         self.assertTrue(self.w.rail.isVisible())
-        self.w.nav[4].click()
+        self.w.nav[1].click()
+        self.w.categories.activated.emit(4)
         self.assertTrue(self.w.work.isVisible())
         self.w.theme = "contraste"
         self.w.zoom = 2

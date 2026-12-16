@@ -24,7 +24,7 @@ def capture(folder, animate):
     app = application()
     prefs = QSettings(str(folder/"capture.ini"), QSettings.IniFormat)
     window = Window(True, settings=prefs)
-    window.resize(1260, 835)
+    window.resize(1320, 864)
     window.show()
     QTest.qWait(330)
     DEST.mkdir(parents=True, exist_ok=True)
@@ -34,6 +34,14 @@ def capture(folder, animate):
         if not obj.grab().save(str(DEST / (name+".png"))):
             raise RuntimeError(name)
 
+    shot(window, "sombre")
+    window.toggle_theme()
+    shot(window, "clair")
+    window.toggle_theme()
+    window.resize(736, 590)
+    shot(window, "compact")
+    window.resize(1320, 864)
+    window.activate_group(0)
     shot(window, "applications")
     dialog = Workshop(window)
     dialog.show()
@@ -48,8 +56,6 @@ def capture(folder, animate):
         shot(dialog, name)
     dialog.close()
     window.activateWindow()
-    window.toggle_theme()
-    shot(window, "sombre")
     review = Review(window, window.data, simulate(window.data, ["blender"]), False, True)
     review.show()
     shot(review, "simulation")
@@ -59,9 +65,9 @@ def capture(folder, animate):
     window.resize(1010, 650)
     window.design()
     shot(window, "contraste")
-    window.theme = "clair"
+    window.theme = "sombre"
     window.zoom = 1.0
-    window.resize(1260, 835)
+    window.resize(1320, 864)
     window.design()
     window.activate_group(0)
     window.list.setCurrentIndex(window.model.index(0))
@@ -88,7 +94,19 @@ def capture(folder, animate):
         pix.save(str(target))
         steps.append((target, tenths))
 
-    take(12)
+    window.home()
+    take(10)
+    for i in range(13, 21):
+        window.dashboard.graph.pick(i)
+        take(1)
+    window.dashboard.set_period(7)
+    take(10)
+    window.dashboard.set_period(30)
+    window.toggle_theme()
+    take(11)
+    window.toggle_theme()
+    window.dashboard.metrics[0].click()
+    QTest.qWait(180)
     window.focus_search()
     for char in "blender":
         QTest.keyClicks(window.search, char)
@@ -113,7 +131,9 @@ def capture(folder, animate):
     take(12)
     window.activate_group(0)
     take()
-    take(18)
+    take(12)
+    window.home()
+    take(14)
     window.close()
     pos = 0
     for target, repeat in steps:

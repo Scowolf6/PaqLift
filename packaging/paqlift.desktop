@@ -14,7 +14,12 @@ StartupWMClass=paqlift
 Categories=System;
 Keywords=APT;Snap;Flatpak;software;storage;packages;UninstallPro;
 Keywords[fr]=APT;Snap;Flatpak;logiciels;désinstaller;stockage;paquets;UninstallPro;
-Actions=Tools;ReadOnly;Demo;
+Actions=Catalog;Tools;ReadOnly;Demo;
+
+[Desktop Action Catalog]
+Name=APT applications
+Name[fr]=Applications APT
+Exec=/usr/bin/paqlift --catalogue
 
 [Desktop Action Tools]
 Name=Tools and storage

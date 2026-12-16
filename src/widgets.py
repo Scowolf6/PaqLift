@@ -133,7 +133,7 @@ class NavButton(QPushButton):
             f.setPixelSize(round(12*self.owner.zoom))
             f.setBold(False)
             painter.setFont(f)
-            painter.setPen(QColor("#ffffff" if self.isChecked() else self.owner.colors["sidequiet"]))
+            painter.setPen(QColor(self.owner.colors["text" if self.isChecked() else "sidequiet"]))
             if self.width() > self.fontMetrics().horizontalAdvance(self.title)+75 + painter.fontMetrics().horizontalAdvance(self.count):
                 painter.drawText(self.rect().adjusted(0, 0, -13, 0), Qt.AlignRight | Qt.AlignVCenter, self.count)
             painter.end()

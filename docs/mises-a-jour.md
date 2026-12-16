@@ -22,7 +22,7 @@ Le troisième argument du script doit être un dossier inexistant. Remplacez le 
 ./construire-deb.sh
 /usr/bin/python3 tools/verifier.py
 gpg --list-secret-keys --fingerprint
-sh tools/depot-apt.sh dist/PaqLift_5.0.0_all.deb EMPREINTE_COMPLETE ../paqlift-apt-5.0.0
+sh tools/depot-apt.sh dist/PaqLift_6.0.0_all.deb EMPREINTE_COMPLETE ../paqlift-apt-6.0.0
 ```
 
 Le script vérifie le nom technique et l’architecture du paquet, prépare `Packages`, `Packages.gz` et `Release`, génère `InRelease`, exporte la clé publique `paqlift.gpg` puis vérifie la signature. En cas d’échec, laissez le dossier incomplet hors ligne. Déployez exclusivement les fichiers publics du dossier produit sur l’hébergement HTTPS que vous avez choisi. Publiez l’empreinte de la clé par un canal indépendant.

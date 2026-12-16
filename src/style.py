@@ -5,7 +5,7 @@ from functools import lru_cache
 from PyQt5.QtCore import Qt, QRectF
 from PyQt5.QtGui import QColor, QIcon, QPainter, QPixmap, QFont
 
-VERSION = "5.0.0"
+VERSION = "6.0.0"
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 if not (ASSETS / "paqlift-128.png").is_file():
     ASSETS = Path("/usr/share/paqlift")
@@ -13,6 +13,16 @@ LOGO = ASSETS / "paqlift-128.png"
 
 # Traits dans un canevas de 24 × 24. Les icônes sont redessinées à chaque changement de thème.
 PATHS = {
+    "panel": "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M9 4v16",
+    "apps": "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M17 14v6 M14 17h6",
+    "overview": "M3 4h7v9H3z M14 4h7v5h-7z M3 17h7v3H3z M14 13h7v7h-7z",
+    "history": "M3 4v6h6 M3.4 10a9 9 0 1 1 1.2 7 M12 7v5l3.5 2",
+    "launch": "M5 20 20 5 M6 5h14v14",
+    "start": "M12 2v10 M6.1 5.2a9 9 0 1 0 11.8 0",
+    "tools": "M5 3v6 M5 13v8 M12 3v11 M12 18v3 M19 3v3 M19 10v11 M3 9h4v4H3z M10 14h4v4h-4z M17 6h4v4h-4z",
+    "brush": "M15 3l6 6-8 8-6-6z M7 11c-3 0-4 3-4 6 0 2-1 3-1 3 5 1 9 1 11-3 M12 6l6 6 M6 17l-2 3",
+    "info": "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 11v5 M12 8h.01",
+    "gear": "M10 3h4l.6 2.2 1.8 1 2.2-.5 2 3.4-1.6 1.6v2.5l1.6 1.7-2 3.4-2.2-.6-1.8 1.1L14 21h-4l-.6-2.2-1.8-1.1-2.2.6-2-3.4L5 13.2v-2.5L3.4 9l2-3.4 2.2.6 1.8-1z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
     "grid": "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
     "box": "M12 2l9 5v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5",
     "big": "M3 17h3v4H3z M10 10h3v11h-3z M17 3h3v18h-3z",
@@ -47,7 +57,7 @@ NAV = ("grid", "box", "big", "hand", "library", "chip", "layers", "file", "cache
 def glyph(key, color, sz=20):
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="{}" height="{}" viewBox="0 0 24 24">'
            '<path fill="none" stroke="{}" stroke-linecap="round" stroke-linejoin="round" '
-           'stroke-width="1.85" d="{}"/></svg>').format(sz*2, sz*2, color, PATHS[key])
+           'stroke-width="1.65" d="{}"/></svg>').format(sz*2, sz*2, color, PATHS[key])
     pix = QPixmap()
     pix.loadFromData(svg.encode(), "svg")
     pix.setDevicePixelRatio(2)
@@ -89,31 +99,34 @@ def app_pixmap(name, section, title, side):
 
 
 def palette(theme):
-    shared = dict(side="#171932", sidetext="#d4d6ef", sidequiet="#a6aed2",
-                  sidehover="#292c4e", selected="#5343d1", active="#4935cb",
-                  activeover="#3824af", warn="#8b4000", warnbg="#fff1d9", danger="#b62540",
-                  green="#046450", mint="#d4f7ed", linefocus="#7050ed")
-    if theme == "sombre":
-        shared.update(bg="#141529", surface="#1d2038", text="#f5f5ff", quiet="#bcc3db",
-                      stroke="#393f5c", tint="#302b57", purple="#c1b6ff", hover="#282c49",
-                      border="#858dab", mint="#154238", green="#8af5d5", warn="#ffcf87",
-                      warnbg="#4d331e", active="#5945cf", activeover="#4932be", linefocus="#bea7ff")
-    elif theme == "contraste":
-        shared.update(bg="#000000", surface="#000000", text="#ffffff", quiet="#ffffff",
-                      stroke="#aaaaaa", tint="#172f58", purple="#fff15b", hover="#153957",
-                      border="#ffffff", mint="#03372d", green="#a4ffce", warn="#ffe548",
-                      warnbg="#291800", active="#2443a5", activeover="#263872", linefocus="#ffff00",
-                      side="#030303", sidetext="#ffffff", sidequiet="#ffffff", selected="#2649ae")
-    else:
-        shared.update(bg="#f5f6fc", surface="#ffffff", text="#191c36", quiet="#59617d",
-                      stroke="#e0e3ef", tint="#eeebff", purple="#5140c9", hover="#f4f4fe",
-                      border="#8289a4")
-    return shared
+    if theme == "contraste":
+        return dict(bg="#000000", surface="#000000", text="#ffffff", quiet="#ffffff",
+                    stroke="#b4b4b4", tint="#102c49", purple="#fff15b", hover="#153957",
+                    border="#ffffff", mint="#03372d", green="#a4ffce", warn="#ffe548",
+                    warnbg="#291800", active="#2352ac", activeover="#263872", linefocus="#ffff00",
+                    side="#030303", sidetext="#ffffff", sidequiet="#ffffff", sidehover="#153957",
+                    selected="#173680", danger="#b62540", accent="#ffff00", spark="#ffff00",
+                    dot="#c2c2c2", keybg="#ffffff", keytext="#000000", pill="#282828", point="#ffff00")
+    if theme == "clair":
+        return dict(bg="#f4f5f6", surface="#ffffff", text="#171a1e", quiet="#565e65",
+                    stroke="#dfe2e5", tint="#e3f4ef", purple="#006d5d", hover="#f1f3f5",
+                    border="#858d95", mint="#def6ed", green="#056b52", warn="#864909",
+                    warnbg="#fff0d7", active="#096a58", activeover="#045446", linefocus="#037a64",
+                    side="#fbfbfc", sidetext="#40464c", sidequiet="#61676f", sidehover="#f1f2f4",
+                    selected="#e6e9eb", danger="#b62540", accent="#00765f", spark="#06866c",
+                    dot="#687782", keybg="#1a2024", keytext="#ffffff", pill="#eceff1", point="#087765")
+    return dict(bg="#101113", surface="#18191c", text="#f4f5f6", quiet="#adb0b7",
+                stroke="#282a2e", tint="#203631", purple="#87e5cb", hover="#232529",
+                border="#696e76", mint="#17342c", green="#82e9c8", warn="#f5c881",
+                warnbg="#38291c", active="#136e5a", activeover="#167e66", linefocus="#82e2c9",
+                side="#0b0c0e", sidetext="#c2c5cb", sidequiet="#92959e", sidehover="#191a1d",
+                selected="#222428", danger="#b9304b", accent="#74e6c2", spark="#defbf2",
+                dot="#90969e", keybg="#f1f3f4", keytext="#15171a", pill="#232528", point="#84f4d2")
 
 
 def css(c, factor):
-    values = {**c, "asset":str(ASSETS), "f": round(14*factor), "small": round(12*factor), "h": round(29*factor),
-              "sub":round(20*factor), "logo":round(23*factor), "pad":round(10*factor)}
+    values = {**c, "asset":str(ASSETS), "f": round(14*factor), "small": round(12*factor), "h": round(23*factor),
+              "sub":round(20*factor), "logo":round(20*factor), "pad":round(10*factor)}
     return """
     QWidget {font-size:%(f)spx; color:%(text)s; selection-background-color:%(active)s;
              selection-color:white; background:transparent;}
@@ -130,17 +143,17 @@ def css(c, factor):
     QLabel[role="tag"] {background:%(tint)s; color:%(purple)s;}
     QLabel[role="warning"] {background:%(warnbg)s; color:%(warn)s;}
     QFrame#card,QFrame#sheet,QListWidget,QPlainTextEdit {background:%(surface)s;
-             border:1px solid %(stroke)s; border-radius:15px;}
+             border:1px solid %(stroke)s; border-radius:12px;}
     QFrame#rule {background:%(stroke)s; border:none; max-height:1px;}
     QFrame#sidebar,QScrollArea#nav {background:%(side)s; border:none;}
     QFrame#sidebar QLabel {color:%(sidetext)s;}
-    QFrame#sidebar QLabel[role="brand"] {font-size:%(logo)spx; font-weight:700; color:white;}
+    QFrame#sidebar QLabel[role="brand"] {font-size:%(logo)spx; font-weight:700; color:%(text)s; letter-spacing:-0.5px;}
     QFrame#sidebar QLabel[role="section"] {font-size:%(small)spx; font-weight:600;
-            letter-spacing:1px; color:%(sidequiet)s;}
-    QFrame#sidebar QLabel[role="version"] {font-size:%(small)spx; color:#c6c5fa;
-             background:#313459; padding:4px 6px; border-radius:6px; font-weight:600;}
-    QFrame#sidebar QFrame#divider {background:#343956; max-height:1px;}
-    QPushButton,QToolButton,QComboBox,QLineEdit {border-radius:10px; padding:9px 13px;
+            letter-spacing:0px; color:%(sidequiet)s;}
+    QFrame#sidebar QLabel[role="version"] {font-size:%(small)spx; color:%(sidequiet)s;
+             background:%(pill)s; padding:4px 6px; border-radius:6px; font-weight:600;}
+    QFrame#sidebar QFrame#divider {background:%(stroke)s; max-height:1px;}
+    QPushButton,QToolButton,QComboBox,QLineEdit {border-radius:8px; padding:9px 13px;
             background:%(surface)s; border:1px solid %(stroke)s; font-weight:500;}
     QLineEdit {padding:10px 9px; font-weight:400;}
     QComboBox {padding-right:18px;}
@@ -156,15 +169,15 @@ def css(c, factor):
     QPushButton[role="link"] {color:%(purple)s; border:1px solid transparent; background:transparent; padding:6px 8px;}
     QPushButton[role="link"]:hover {background:%(tint)s;}
     QPushButton[role="side"] {text-align:left; color:%(sidetext)s; background:transparent;
-                               padding:7px 10px; border:1px solid transparent; border-radius:9px;}
+                               padding:7px 10px; border:1px solid transparent; border-radius:7px;}
     QPushButton[role="side"]:hover {background:%(sidehover)s;}
-    QPushButton[role="side"]:checked {color:white; background:%(selected)s; font-weight:600;}
+    QPushButton[role="side"]:checked {color:%(text)s; background:%(selected)s; font-weight:600;}
     QPushButton:disabled,QPushButton[role="destructive"]:disabled,QPushButton[role="primary"]:disabled
              {background:%(stroke)s; color:%(quiet)s; border:1px solid %(stroke)s;}
     QPushButton:focus,QToolButton:focus,QComboBox:focus,QLineEdit:focus,QListView:focus,
     QPlainTextEdit:focus, QCheckBox:focus {border:2px solid %(linefocus)s;}
-    QPushButton[role="side"]:focus {border:2px solid #77f2d5;}
-    QPushButton[role="primary"]:focus,QPushButton[role="destructive"]:focus {border:2px solid #00b69a;}
+    QPushButton[role="side"]:focus {border:2px solid %(linefocus)s;}
+    QPushButton[role="primary"]:focus,QPushButton[role="destructive"]:focus {border:2px solid %(linefocus)s;}
     QAbstractItemView {outline:0; border:none; background:%(surface)s;}
     QComboBox QAbstractItemView {background:%(surface)s; border:1px solid %(stroke)s; padding:6px;}
     QCheckBox {spacing:9px; padding:4px 0px; border:2px solid transparent;}
@@ -182,7 +195,7 @@ def css(c, factor):
     QScrollBar::handle {background:%(border)s; border-radius:5px; min-height:30px; min-width:30px;}
     QScrollBar::add-line,QScrollBar::sub-line {height:0px; width:0px;}
     QScrollBar::add-page,QScrollBar::sub-page {background:transparent;}
-    QTreeWidget {border:1px solid %(stroke)s; border-radius:10px; background:%(surface)s;
+    QTreeWidget {border:1px solid %(stroke)s; border-radius:8px; background:%(surface)s;
         selection-background-color:%(tint)s; selection-color:%(text)s;}
     QTreeWidget:focus {border:2px solid %(linefocus)s;}
     QTreeWidget::item {padding:10px 8px; border-bottom:1px solid %(stroke)s;}
@@ -193,4 +206,25 @@ def css(c, factor):
     QToolTip {background:%(surface)s; padding:6px; color:%(text)s; border:1px solid %(border)s;}
     QProgressBar {border:none; background:%(tint)s; border-radius:2px; height:4px;}
     QProgressBar::chunk {background:%(active)s;}
+    QScrollArea#nav {border-right:1px solid %(stroke)s;}
+    QPushButton[role="plain"], QPushButton[role="mini"] {background:transparent;
+       border:1px solid transparent; color:%(quiet)s; padding:5px; border-radius:7px;}
+    QPushButton[role="mini"] {font-size:%(small)spx; padding:5px 8px;}
+    QPushButton[role="plain"]:hover, QPushButton[role="mini"]:hover {background:%(hover)s; color:%(text)s;}
+    QPushButton[role="find"] {text-align:left; color:%(sidequiet)s; font-size:%(small)spx;
+           background:%(surface)s; border:1px solid %(stroke)s; padding:6px 8px; border-radius:8px;}
+    QPushButton[role="find"]:hover {border-color:%(border)s;}
+    QFrame#switch {background:%(bg)s; border:1px solid %(stroke)s; border-radius:8px;}
+    QPushButton[role="period"] {border:none; color:%(quiet)s; padding:3px 6px; border-radius:5px;
+          font-size:%(small)spx; font-weight:500; background:transparent;}
+    QPushButton[role="period"]:hover {color:%(text)s; background:%(hover)s;}
+    QPushButton[role="period"]:checked {background:%(keybg)s; color:%(keytext)s; font-weight:600;}
+    QPushButton[role="period"]:focus, QPushButton[role="find"]:focus, QPushButton[role="mini"]:focus,
+    QPushButton[role="plain"]:focus, QPushButton[role="link"]:focus {border:1px solid %(linefocus)s;}
+    QLabel[role="sectionTitle"] {font-weight:600; color:%(text)s;}
+    QLabel[role="total"] {font-size:%(h)spx; font-weight:600; letter-spacing:-0.5px;}
+    QLabel[role="demo"] {padding:5px 9px; font-size:%(small)spx; color:%(quiet)s;
+       border-radius:7px; background:%(surface)s; border:1px solid %(stroke)s;}
+    QScrollBar:vertical {width:8px;}
+    QScrollBar::handle:vertical {border-radius:4px;}
     """ % values

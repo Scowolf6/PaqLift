@@ -98,6 +98,7 @@ def install(folder=None, source=ENTRY, picture=PICTURE, trust=True, automatic=Fa
 
 
 def create_once():
+    # Réutiliser le marqueur v5 pour respecter un raccourci supprimé volontairement.
     marker = state_dir()/"shortcut-v5"
     if marker.exists() or not ENTRY.exists():
         return

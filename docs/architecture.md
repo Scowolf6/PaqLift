@@ -5,6 +5,9 @@
 | Module | Responsabilité |
 | --- | --- |
 | `src/catalogue.py` | Lecture dpkg, marques APT, raccourcis du bureau, filtres, données fictives et simulation |
+| `src/dashboard.py` | Cartes interactives, classement par taille et occupation du disque |
+| `src/metrics.py` | Mesures du disque et agrégation journalière de dpkg |
+| `src/graph.py` | Courbe vectorielle, graduations, survol et clavier |
 | `src/paqlift.py` | Fenêtre principale, actions, préférences et tâches d’arrière-plan |
 | `src/widgets.py` et `src/style.py` | Composants Qt, libellés d’accessibilité, thèmes et icônes |
 | `src/dialogs.py` | Confirmation, export, aide et préférences |
@@ -35,15 +38,22 @@ Les simulations APT ne verrouillent pas la base des paquets. La comparaison supp
 - `updates.py` vérifie le candidat APT, rejette tout plan concernant d’autres paquets et limite les actions systemd au minuteur fourni. L’activation est explicite. Le [guide de diffusion](mises-a-jour.md) décrit la source nécessaire.
 - `lang.py` sélectionne la langue au démarrage. Les sorties techniques des gestionnaires restent dans leur langue d’origine.
 
-## Vérifications de la version 5.0.0
+## Affichage de la version 6
 
+La lecture de l’inventaire, des journaux et des volumes s’exécute dans le fil de travail. Le nouveau tableau de bord utilise QPainter et des boutons Qt. Le tracé ignore les dates antérieures au premier journal disponible. La lecture se limite à 90 jours et à 32 Mio de données. Les entrées dpkg de statut ne sont pas comptabilisées comme des opérations.
+
+Le tableau de bord, la liste des paquets et les outils réagissent à la largeur disponible et au zoom. Le menu se replie, les deux zones du bas se superposent sur les écrans étroits, puis les trois cartes du haut passent aussi en colonne. Les données restent lisibles en texte, même si les lueurs sont désactivées en contraste élevé.
+
+## Vérifications de la version 6.0.0
+
+- Vues Qt redimensionnées de 420 × 560 à 1 920 × 1 080. Essais du zoom à 200 %, des thèmes et des raccourcis, de la navigation entre cartes, liste et outils, des journaux absents et des périodes incomplètes.
 - Suite locale sous Debian 13, Python 3.13 et Qt 5.15. Les tests d’interface emploient la plateforme Qt hors écran.
 - Inventaire éphémère avec dépendances fictives. Les outils réels dpkg-query, apt-mark et apt-get sont utilisés pour la lecture et la simulation.
-- Validation de la détection de la mise à jour 4.0.0 vers 5.0.0 par APT avec dépendances simulées. Contrôle du remplacement des fichiers par dpkg dans une racine temporaire, avec des copies adaptées aux droits de l’utilisateur de test.
+- Validation de la détection de la mise à jour 5.0.0 vers 6.0.0 par APT avec dépendances simulées. Contrôle du remplacement des fichiers par dpkg dans une racine temporaire, avec des copies adaptées aux droits de l’utilisateur de test.
 - Vérification du protocole v3 sur des retraits fictifs, avec arrêt avant toute modification de paquets réels.
 - Contrôle des icônes et des deux raccourcis avec GIO. Le test relocalise leurs chemins dans une extraction temporaire et lance Qt en démonstration hors écran.
 - Tests des formats Snap et Flatpak avec sorties simulées. Test du démarrage avec des lanceurs isolés, puis de la réversibilité des modifications.
-- Simulation de la détection d’une version supérieure par APT dans un dépôt local signé temporaire. Seule la vérification du plan est réalisée.
+- La compatibilité du mécanisme des mises à jour avec un index local signé a été vérifiée lors de la version 5. La version 6 conserve ce mécanisme.
 
 Le fonctionnement réel de Snap, Flatpak, du minuteur systemd et de la signature par la clé du mainteneur reste à valider. Les opérations exigeant une session polkit et un bureau Ubuntu complet, ainsi que l’utilisation avec Orca, restent à confirmer sur ces environnements.
 

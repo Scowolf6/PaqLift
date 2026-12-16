@@ -304,8 +304,10 @@ class WorkshopTests(LocalTest):
 
     def test_english_window(self):
         win = self.window("en")
-        self.assertEqual(win.nav[1].title, "All packages")
-        self.assertEqual(win.nav[6].title, "Dependencies")
+        self.assertEqual(win.nav[1].title, "APT packages")
+        self.assertEqual(win.categories.itemText(1), "All packages")
+        self.assertEqual(win.nav[6].title, "Clean up")
+        self.assertEqual(win.categories.itemText(6), "Dependencies")
         self.assertIn("MiB", win.counter.value)
         self.assertIn("Search", win.search.placeholderText())
         self.assertIn("3D models", win.current().summary)
