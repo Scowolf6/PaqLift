@@ -1,16 +1,16 @@
 <div align="center">
-  <img src="assets/paqlift-256.png" alt="" width="104">
+  <img src="assets/paqlift-256.png" alt="Icône de PaqLift" width="96">
   <h1>PaqLift</h1>
-  <p><strong>Suivez l’activité de vos logiciels et vérifiez chaque retrait APT.</strong></p>
-  <p>APT · Snap · Flatpak &nbsp; | &nbsp; Python et Qt &nbsp; | &nbsp; 6.0.0 &nbsp; | &nbsp; GPL v3</p>
-  <p><a href="#installation">Installer</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/publication.md">Publier sur votre GitHub</a> · <a href="#accessibilité">Accessibilité</a> · <a href="CONTRIBUTING.md">Contribuer</a> · <a href="CHANGELOG.md">Nouveautés</a></p>
+  <p><strong>Désinstallez vos applications sur Ubuntu et Debian sans saisir de commande.</strong></p>
+  <p>Version 6.0.0 · Logiciel libre · GPL v3 · Python et Qt · Français et anglais</p>
+  <p><a href="https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.0.0/PaqLift_6.0.0_all.deb"><strong>Télécharger le .deb</strong></a> · <a href="distributions/6.0.0/PaqLift_6.0.0_all.deb.sha256">Empreinte SHA-256</a> · <a href="#installation">Installation</a> · <a href="docs/guide.md">Guide</a> · <a href="CONTRIBUTING.md">Contribuer</a></p>
 </div>
+
+**Une appli à désinstaller, trois paquets à retirer ?** PaqLift affiche ce qu’APT prévoit de retirer avec votre sélection. Vous pouvez examiner chaque ligne, enregistrer le plan ou annuler avant de donner votre autorisation.
 
 ![PaqLift 6 en mode sombre. Vue des paquets, activité sur 30 jours, taille des applications et occupation du disque. Données de démonstration.](docs/captures/sombre.png)
 
 PaqLift rassemble le catalogue APT, les applications Snap et Flatpak, les outils de stockage et les préférences de démarrage de votre session Linux. L’interface est disponible en français et en anglais.
-
-Supprimer une bibliothèque peut entraîner le retrait d’autres logiciels. PaqLift montre d’abord les paquets supplémentaires qu’APT prévoit de retirer. Vous pouvez examiner la liste, enregistrer le plan ou annuler sans saisir votre mot de passe.
 
 <details>
 <summary>Voir la démonstration animée</summary>
@@ -33,6 +33,12 @@ La courbe résume les installations, mises à niveau, retraits et purges du jour
 Le premier lancement utilise le thème sombre si aucune préférence n’existe. Cliquez sur le soleil ou la lune pour changer de thème. Les petites fenêtres replient la barre latérale et les cartes se placent en colonne lorsque la largeur le demande.
 
 ## Installation
+
+[Téléchargez PaqLift 6.0.0](https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.0.0/PaqLift_6.0.0_all.deb) et ouvrez le fichier dans l’installateur de paquets de votre distribution. Dans le menu des applications, cherchez **PaqLift**. Pour tester sans modifier votre ordinateur, utilisez le mode *Démonstration*.
+
+Pour vérifier le téléchargement, placez [le fichier .sha256](https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.0.0/PaqLift_6.0.0_all.deb.sha256) à côté du paquet. Dans ce dossier, exécutez `sha256sum -c PaqLift_6.0.0_all.deb.sha256`.
+
+### Installation ou mise à jour par APT
 
 Vous pouvez passer directement de **PaqLift 5**, **PaqLift 4** ou **UninstallPro 3** à la version 6. Son paquet Debian conserve le nom `uninstallpro` pour permettre la mise à jour sans désinstallation préalable. Fermez l’ancienne fenêtre, puis ouvrez un terminal dans le dossier contenant le paquet de la version 6.0.0.
 
@@ -133,4 +139,4 @@ Le code lancé depuis les sources reste en lecture seule. La suite de tests incl
 
 PaqLift est distribué sous [GNU GPL version 3](LICENSE). Les icônes des logiciels visibles dans les captures proviennent du thème du bureau. Le paquet ne redistribue pas ces icônes tierces.
 
-Projet de **Scowolf**.
+Projet de [**Scowolf**](https://github.com/Scowolf6). Consultez les [notes de version](docs/release-6.0.0.md), l’[historique](CHANGELOG.md) et les [consignes de sécurité](SECURITY.md).
