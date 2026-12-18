@@ -6,6 +6,7 @@ from PyQt5.QtWidgets import (QAbstractButton, QBoxLayout, QButtonGroup, QScrollA
                              QSizePolicy, QWidget)
 
 from catalogue import size
+from chronology import date_text
 from graph import ActivityPlot, color, font, glow, number, operation, stamp
 from lang import t
 from style import app_pixmap, glyph, icon
@@ -56,11 +57,13 @@ class Metric(Link):
         self.count = number(count) if count is not None else "—"
         self.share = count/total if count is not None and total else 0
         self.pretty = ("≥ " if partial_size else "")+size(kib) if kib is not None else ""
+        if self.group == 6 and self.pretty:
+            self.pretty = "≈ " + self.pretty
         info = self.title+" · "+self.count
         if self.pretty:
             info += " · "+self.pretty
         self.setAccessibleName(info)
-        self.setToolTip(info + (t("\nApplications APT et lanceurs personnels.", "\nAPT and personal applications.")
+        self.setToolTip(info + (t("\nApplications de toutes les sources disponibles.", "\nApplications from all available sources.")
                                 if self.group == 0 else
                                 t("\nPart du nombre total de paquets APT.", "\nShare of installed APT packages.")))
         self.update()
@@ -123,10 +126,11 @@ class AppRow(Link):
         self.item = None
         self.hide()
 
-    def assign(self, item, maximum):
+    def assign(self, item, maximum, recent=False):
+        self.recent = recent
         self.item = item
         self.fraction = (item.kib or 0)/max(1, maximum)
-        self.setAccessibleName(item.name+" · "+size(item.kib))
+        self.setAccessibleName(item.name+" · "+item.origin+" · "+(date_text(item) if recent else size(item.kib)))
         self.setToolTip(item.name+"\n"+item.key+" · "+size(item.kib))
         self.show()
         self.update()
@@ -150,13 +154,18 @@ class AppRow(Link):
         p.drawPixmap(QRect(round(5*z)+(side-fit.width())//2, cy-fit.height()//2,
                            fit.width(), fit.height()), pm)
         p.setFont(font(self, 12.5*z))
-        amount = size(app.kib)
+        amount = date_text(app, short=True) if self.recent else size(app.kib)
         sw = p.fontMetrics().horizontalAdvance(amount)+3
         p.setPen(color(c["quiet"]))
         p.drawText(QRectF(w-sw-7*z, 0, sw, self.height()), Qt.AlignRight | Qt.AlignVCenter, amount)
         tx = round(42*z)
         end = w-sw-14*z
-        if end-tx > 185*z:
+        if self.recent and end-tx > 245*z:
+            width = min(110*z, end-tx-134*z)
+            p.drawText(QRectF(end-width-7*z,0,width,self.height()),Qt.AlignLeft | Qt.AlignVCenter,
+                       p.fontMetrics().elidedText(app.origin, Qt.ElideRight, round(width)))
+            end -= width+15*z
+        elif not self.recent and end-tx > 185*z:
             length = min(w*.27, 190*z)
             start = end-length-13*z
             p.setPen(Qt.NoPen)
@@ -290,6 +299,10 @@ class Dashboard(QScrollArea):
         self.apps_head = layout(None, True, margin=(5, 0, 0, 5), spacing=6)
         self.apps_title = FitLabel(t("Applications les plus volumineuses", "Largest applications"), "sectionTitle")
         self.apps_head.addWidget(self.apps_title, 1)
+        self.recent = True
+        self.applications = []
+        self.switch_order = button(t("Par taille","By size"),self.flip,"mini")
+        self.apps_head.addWidget(self.switch_order)
         self.view_all = button(t("Tout voir", "View all"), self.show_largest, "mini")
         self.apps_head.addWidget(self.view_all)
         self.apps_box.addLayout(self.apps_head)
@@ -314,7 +327,7 @@ class Dashboard(QScrollArea):
 
     def show_largest(self):
         self.win.activate_group(0)
-        self.win.sorter.setCurrentIndex(1)
+        self.win.sorter.setCurrentIndex(3 if self.recent else 1)
         if self.win.model.rows:
             self.win.list.setCurrentIndex(self.win.model.index(0))
             self.win.list.scrollToTop()
@@ -329,17 +342,33 @@ class Dashboard(QScrollArea):
             missing = any(x.kib is None for x in entries)
             self.metrics[ix].set_values(len(entries) if known else None,
                      total if known and (total or not missing) else None, len(live) + (len(data.local_apps) if ix == 0 else 0), missing)
-        ordered = sorted((item for item in groups[0] if item.kib is not None), key=lambda x:-(x.kib or 0))
-        for pos, row in enumerate(self.rows):
-            if pos < len(ordered):
-                row.assign(ordered[pos], ordered[0].kib or 1)
-            else:
-                row.hide()
-        self.fallback.setVisible(not ordered)
-        self.view_all.setEnabled(bool(ordered))
+        self.applications = groups[0]
+        self.recent = self.recent and any(p.installed for p in self.applications)
+        self.switch_order.setEnabled(any(p.installed for p in self.applications))
+        self.render_apps()
         self.disk.load(snapshot.disk)
         self.set_period(self.period)
         self.scale()
+
+    def flip(self):
+        self.recent = not self.recent
+        self.render_apps()
+        self.reflow()
+
+    def render_apps(self):
+        self.switch_order.setText(t("Par taille","By size") if self.recent else t("Récentes","Recent"))
+        if self.recent:
+            ordered = sorted((p for p in self.applications if p.installed), key=lambda p:p.installed, reverse=True)
+        else:
+            ordered = sorted((p for p in self.applications if p.kib is not None), key=lambda p:-p.kib)
+        for pos, row in enumerate(self.rows):
+            if pos < len(ordered):
+                row.assign(ordered[pos], ordered[0].kib or 1, self.recent)
+            else:
+                row.hide()
+                row.item = None
+        self.fallback.setVisible(not ordered)
+        self.view_all.setEnabled(bool(ordered))
 
     def set_period(self, n):
         self.period = n
@@ -386,9 +415,8 @@ class Dashboard(QScrollArea):
         width = max(1, (self.width()-10)/z)
         stack_top = width < 564
         stack_bottom = width < 614
-        self.apps_title.set_value(t("Par taille", "By size") if width < 335 else
-                                  t("Applications par taille", "Apps by size") if width < 710 else
-                                  t("Applications les plus volumineuses", "Largest applications"))
+        title = (t("Récentes", "Recent") if width < 840 else t("Installations récentes", "Recently installed")) if self.recent else t("Par taille", "By size")
+        self.apps_title.set_value(title)
         self.chart_name.set_value(t("Activité", "Activity") if width < 275 else
                                   t("Activité des paquets", "Package activity"))
         compact = self.height()/z < 660

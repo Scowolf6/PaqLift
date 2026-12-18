@@ -44,7 +44,7 @@ class Interface(unittest.TestCase):
         self.assertFalse(self.w.targets())
         self.w.recover.click()
         QTest.qWait(180)
-        self.assertEqual(len(self.w.model.rows), 8)
+        self.assertEqual(len(self.w.model.rows), 12)
 
     def test_check_by_mouse_and_keyboard(self):
         view = self.w.list
@@ -128,7 +128,7 @@ class Interface(unittest.TestCase):
         write_csv(dest, self.w.model.rows)
         with dest.open(encoding="utf-8-sig", newline="") as f:
             rows = list(csv.reader(f, delimiter=";"))
-            self.assertEqual(len(rows), 9)
+            self.assertEqual(len(rows), 13)
             self.assertEqual(rows[1][1], "blender")
             self.assertTrue(rows[1][-1].startswith("'="))
 

@@ -80,6 +80,8 @@ class Review(Sheet):
         info = str(len(stripped)) + (t(" paquet à retirer", " package to remove") if len(stripped) == 1 else t(" paquets à retirer", " packages to remove"))
         if plan.total is not None:
             info += "    •    " + size(plan.total) + t(" installés", " installed")
+            if not plan.caution and plan.total and all(op in ("Purg","Remv") for op, _ in plan.changes):
+                info += t("\nEspace récupérable estimé", "\nEstimated reclaimable space") + "  ≈  " + size(plan.total)
         self.add(info, "strong")
         self.add(t("La purge retire aussi les configurations système gérées par dpkg. Les données "
                  "personnelles peuvent rester sur le disque.", "Purging also removes system settings managed by dpkg. Personal data may remain on disk.") if purge else
@@ -134,6 +136,13 @@ class Options(Sheet):
             self.theme.addItem(text, key)
         self.theme.setAccessibleName(t("Thème", "Theme"))
         self.theme.setCurrentIndex(max(0, self.theme.findData(win.theme)))
+        self.accent = QComboBox()
+        for key, text in (("mint", t("Menthe", "Mint")), ("iris", "Iris"), ("blue", t("Bleu", "Blue"))):
+            self.accent.addItem(text, key)
+        self.accent.setCurrentIndex(max(0, self.accent.findData(win.accent)))
+        self.accent.setAccessibleName(t("Couleur d’accent", "Accent color"))
+        self.accent.setEnabled(win.theme != "contraste")
+        self.theme.currentIndexChanged.connect(lambda: self.accent.setEnabled(self.theme.currentData() != "contraste"))
         self.zoom = QComboBox()
         self.zoom.setAccessibleName(t("Taille du texte", "Text size"))
         for value in win.SCALES:
@@ -149,6 +158,7 @@ class Options(Sheet):
         self.language.setCurrentIndex(max(0, self.language.findData(lang.language)))
         form.addRow("Langue / Language", self.language)
         form.addRow(t("Thème", "Theme"), self.theme)
+        form.addRow(t("Couleur d’accent", "Accent color"), self.accent)
         form.addRow(t("Taille du texte", "Text size"), self.zoom)
         self.body.addLayout(form)
         self.motion = QCheckBox(t("Réduire les animations", "Reduce motion"))

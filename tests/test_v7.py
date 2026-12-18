@@ -1,0 +1,78 @@
+"""Navigation sur portable et grands caractères."""
+import os
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"src"))
+from PyQt5.QtCore import Qt, QSettings, QPoint
+from PyQt5.QtTest import QTest
+from PyQt5.QtWidgets import QApplication
+import paqlift
+import style
+
+APP = QApplication.instance() or paqlift.application()
+
+
+class View(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.settings = QSettings(tmp.name+"/demo.ini", QSettings.IniFormat)
+        self.w = paqlift.Window(True, settings=self.settings)
+        self.addCleanup(self.w.close)
+        self.w.show()
+        self.w.activateWindow()
+        QTest.qWait(25)
+
+    def test_sticky_button(self):
+        w = self.w
+        w.activate_group(0)
+        for width, height in [(1366,654),(1280,720),(1334,708)]:
+            w.resize(width, height)
+            QTest.qWait(40)
+            btn = w.detail.preview
+            self.assertTrue(btn.isVisible())
+            edge = btn.mapTo(w,QPoint(0,0)).y()+btn.height()
+            self.assertLessEqual(edge,height)
+            bar = w.detail.scroller.verticalScrollBar()
+            bar.setValue(bar.maximum())
+            self.assertEqual(btn.mapTo(w,QPoint(0,0)).y()+btn.height(),edge)
+        w.resize(740,530)
+        QTest.qWait(40)
+        self.assertTrue(w.compact and w.more.isVisible())
+
+    def test_grid_filter_and_keyboard(self):
+        w = self.w
+        w.activate_group(0)
+        w.view_btn.click()
+        QTest.qWait(60)
+        self.assertTrue(w.grid_showing)
+        self.assertGreater(w.list.visualRect(w.model.index(1)).x(),w.list.visualRect(w.model.index(0)).x())
+        w.set_source("snap")
+        self.assertEqual([p.channel for p in w.model.rows],["snap"])
+        QTest.keyClick(w.list, Qt.Key_Space)
+        self.assertFalse(w.model.marked)
+        w.search_all()
+        w.search.setText("Movie Lab")
+        w.filter_rows()
+        self.assertEqual(w.current().channel, "flatpak")
+        self.assertFalse(w.detail.purge.isVisible())
+        w.view_btn.click()
+        self.assertFalse(w.list.isWrapping())
+        self.assertTrue(w.list.gridSize().isEmpty())
+
+    def test_recent_and_accent(self):
+        w = self.w
+        d = w.dashboard
+        first = d.rows[0].item
+        d.view_all.click()
+        self.assertEqual(w.sorter.currentIndex(),3)
+        self.assertEqual(first.key,w.current().key)
+        w.accent = "iris"
+        w.save_settings()
+        self.assertEqual(self.settings.value("accent"),"iris")
+        self.assertNotEqual(w.colors["accent"],style.palette(w.theme)["accent"])
+        self.assertEqual(style.palette("contraste","iris"),style.palette("contraste"))

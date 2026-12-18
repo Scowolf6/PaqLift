@@ -308,7 +308,7 @@ class WorkshopTests(LocalTest):
         self.assertEqual(win.categories.itemText(1), "All packages")
         self.assertEqual(win.nav[6].title, "Clean up")
         self.assertEqual(win.categories.itemText(6), "Dependencies")
-        self.assertIn("MiB", win.counter.value)
+        self.assertIn("GiB", win.counter.value)
         self.assertIn("Search", win.search.placeholderText())
         self.assertIn("3D models", win.current().summary)
         self.assertFalse(win.windowIcon().isNull())

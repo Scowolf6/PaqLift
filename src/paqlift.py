@@ -25,6 +25,7 @@ import lang
 import insights
 import metrics
 import receipts
+import sources
 from dashboard import Dashboard
 from lang import t
 from chronology import date_text
@@ -35,7 +36,7 @@ from widgets import (Worker, layout, label, button, scroll, frame, rule, NavButt
 from style import VERSION, LOGO, palette, css, icon, app_pixmap
 
 EXPLANATION = (
-    "Applications APT et lanceurs personnels. Le signe ≈ indique une date estimée.",
+    "Toutes les sources. Le signe ≈ indique une date estimée.",
     "Ensemble des paquets installés, y compris les dépendances.",
     "Paquets qui occupent au moins 50 Mio chacun.",
     "Paquets marqués comme manuels par APT, y compris certains logiciels préinstallés.",
@@ -52,7 +53,14 @@ class Details(QFrame):
         super().__init__()
         self.setObjectName("sheet")
         self.win, self.popup = win, popup
-        box = layout(self, margin=(19, 17, 19, 17), spacing=10)
+        if popup:
+            self.setMinimumHeight(max(300, min(540, win.height()-210)))
+        outer = layout(self, margin=(1, 1, 1, 12), spacing=6)
+        info = QWidget()
+        box = layout(info, margin=(16, 13, 16, 7), spacing=8)
+        self.scroller = scroll(info, horizontal=False)
+        self.scroller.setMinimumHeight(45)
+        outer.addWidget(self.scroller, 1)
         cap = layout(None, True)
         self.kind = label(t("FICHE DU PAQUET", "PACKAGE DETAILS"), "legend")
         cap.addWidget(self.kind)
@@ -106,17 +114,27 @@ class Details(QFrame):
         self.purge = QCheckBox(t("Purger les configurations", "Purge settings"))
         self.purge.setToolTip(t("Inclure les fichiers de configuration système gérés par dpkg.", "Include system configuration files managed by dpkg."))
         self.purge.toggled.connect(self.set_caption)
-        box.addWidget(self.purge)
+        outer.addWidget(rule())
+        controls = layout(None, margin=(13, 0, 13, 0), spacing=6)
+        outer.addLayout(controls)
+        controls.addWidget(self.purge)
         self.preview = button(t("Simuler le retrait", "Preview removal"), self.begin, "primary")
         self.preview.setIcon(icon("eye", "#ffffff", 19))
         self.preview.setIconSize(QSize(19, 19))
-        box.addWidget(self.preview)
+        controls.addWidget(self.preview)
 
     def set_caption(self):
         text = t("Simuler la purge", "Preview purge") if self.purge.isChecked() else t("Simuler le retrait", "Preview removal")
         if self.local_item:
             text = (t("Examiner le retrait", "Review removal") if self.local_item.installation
                     else t("Voir le lanceur", "View launcher"))
+            if isinstance(self.local_item, sources.Source):
+                source = self.local_item
+                text = t("Voir les détails", "View details")
+                if source.kind in ("snap", "flatpak") and not source.payload.protected:
+                    text = t("Examiner le retrait", "Review removal")
+                if source.kind in ("appimage","tool") and source.payload.kind in ("AppImage","Local"):
+                    text = t("Examiner le fichier", "Review file")
         self.preview.setText("  " + text)
         self.preview.setAccessibleName(text)
 
@@ -136,11 +154,13 @@ class Details(QFrame):
         self.local_item = p.local if not many else None
         self.kind.setText(t("SÉLECTION", "SELECTION") if many else t("FICHE DU PAQUET", "PACKAGE DETAILS"))
         if self.local_item:
-            self.kind.setText(t("APPLICATION LOCALE", "LOCAL APP"))
+            self.kind.setText(t("APPLICATION", "APPLICATION"))
         self.flag.setText(t(f"{n} paquets", f"{n} packages") if many else (t("Protégé", "Protected") if p.safeguard else
                          t("Résidu", "Residual") if p.residual else p.flag))
+        if self.local_item:
+            self.flag.setText(p.origin.split(" · ")[0])
         self.flag.setToolTip(p.reason if not many else t("Paquets cochés", "Checked packages"))
-        px = round(76*z)
+        px = round((52 if self.win.height()/z < 750 else 68)*z)
         pm = QPixmap(str(LOGO)) if many else app_pixmap(p.icon, p.section, p.name, px)
         self.pic.setPixmap(pm.scaled(px, px, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         self.pic.setAccessibleName(t("Sélection multiple", "Multiple selection") if many else p.name)
@@ -153,7 +173,11 @@ class Details(QFrame):
         values = [p.key, p.version, p.arch, size(total), date_text(p)]
         self.fields[0][1].setText(t("Source", "Source") if self.local_item else t("Paquet", "Package"))
         self.fields[2][1].setText(t("Dossier", "Folder") if self.local_item else "Architecture")
-        if self.local_item:
+        if isinstance(self.local_item, sources.Source):
+            values[0] = p.origin
+            values[2] = self.local_item.identity
+            self.fields[2][1].setText(t("Identifiant", "Identifier") if p.channel in ("snap","flatpak") else t("Chemin", "Path"))
+        elif self.local_item:
             values[0] = (t("Reçu local", "Local receipt") if self.local_item.installation
                          else t("Lanceur personnel", "User launcher"))
             values[2] = str(self.local_item.folder)
@@ -182,6 +206,9 @@ class Details(QFrame):
         self.reason.setText((t("La sélection contient un composant protégé. Son retrait sera bloqué.", "The selection includes a protected component. Removal will be blocked.")
                              if protected else t("La simulation inclut toutes les cases cochées, "
                              "même celles masquées par le filtre.", "The preview includes all checked packages, even those hidden by the filter.")) if many else p.reason)
+        if not many and p.key in self.win.data.duplicates:
+            self.reason.setText(t("Plusieurs installations possibles. Vérifiez la source. ",
+                                  "Possible duplicate. Check the source. ") + self.reason.text())
         self.purge.setVisible(not self.local_item)
         self.purge.setEnabled(not p.residual and not self.local_item)
         if p.residual:
@@ -212,8 +239,12 @@ class Window(QMainWindow):
         self.on_home = overview
         self.collapsed = False
         self.full_kib = 0
-        self.colors = palette(self.theme)
+        self.accent = self.settings.value("accent", "mint")
+        self.colors = palette(self.theme, self.accent)
         self.has_local = False
+        self.source = "all"
+        self.grid = self.settings.value("grid", False, type=bool)
+        self.grid_showing = False
         self.model = PackageModel()
         self.nav = {}
         self.setMinimumSize(420, 340)
@@ -274,13 +305,10 @@ class Window(QMainWindow):
         rail.addWidget(self.home_button)
         rail.addWidget(self.nav[0])
         rail.addWidget(self.nav[1])
-        tool(t("Projets locaux", "Local projects"), "box", 8)
-        tool("Snap & Flatpak", "layers", 1)
         section(t("Gestion", "Management"))
         tool(t("Stockage", "Storage"), "drive", 0)
         tool(t("Historique", "History"), "history", 2)
         rail.addWidget(self.nav[6])
-        tool(t("Démarrage", "Startup"), "start", 5)
         tool(t("Tous les outils", "All tools"), "tools", 0)
         rail.addStretch()
         rail.addSpacing(12)
@@ -374,6 +402,10 @@ class Window(QMainWindow):
         count_row = layout(None, True, margin=(16, 8, 12, 8), spacing=5)
         self.counter = FitLabel(t("Lecture de l’inventaire…", "Reading inventory…"), "strong")
         count_row.addWidget(self.counter, 1)
+        self.source_btn = button("", self.source_menu, "mini")
+        count_row.addWidget(self.source_btn)
+        self.view_btn = button("", self.toggle_grid, "plain")
+        count_row.addWidget(self.view_btn)
         self.all = button(t("Tout cocher", "Check all"), self.toggle_marks, "link", t("Cocher tous les résultats (Ctrl + A)", "Check all results (Ctrl + A)"))
         count_row.addWidget(self.all)
         results.addLayout(count_row)
@@ -381,6 +413,8 @@ class Window(QMainWindow):
         self.stack = QStackedWidget()
         self.list = QListView()
         self.list.setModel(self.model)
+        self.list.setResizeMode(QListView.Adjust)
+        self.list.setMovement(QListView.Static)
         self.list.setAccessibleName(t("Paquets, Espace pour cocher et Entrée pour les détails", "Packages, Space to check and Enter for details"))
         self.list.setItemDelegate(PackageDelegate(self))
         self.list.setUniformItemSizes(True)
@@ -414,7 +448,7 @@ class Window(QMainWindow):
         results.addLayout(self.sticky)
         content.addWidget(self.card, 1)
         self.detail = Details(self)
-        self.panel = scroll(self.detail, horizontal=False)
+        self.panel = self.detail
         self.panel.setMinimumWidth(310)
         content.addWidget(self.panel)
         self.debounce = QTimer(self)
@@ -429,7 +463,7 @@ class Window(QMainWindow):
         self.setFocus(Qt.OtherFocusReason)
 
     def design(self):
-        self.colors = c = palette(self.theme)
+        self.colors = c = palette(self.theme, self.accent)
         z = self.zoom
         pal = QApplication.palette()
         for group, name in ((QPalette.Text, "text"), (QPalette.WindowText, "text"),
@@ -464,7 +498,7 @@ class Window(QMainWindow):
         self.categories.setMinimumHeight(round(42*z))
         self.search.setMinimumHeight(round(42*z))
         self.dashboard.scale()
-        self.list.doItemsLayout()
+        self.update_layout_mode()
         self.adapt()
         self.selected()
 
@@ -548,6 +582,7 @@ class Window(QMainWindow):
             self.categories.setMinimumWidth(1)
             self.categories.setMaximumWidth(16777215)
         self.check_caption()
+        self.update_layout_mode()
         self.dashboard.reflow()
 
     def drawer_toggle(self):
@@ -606,8 +641,9 @@ class Window(QMainWindow):
     def search_all(self):
         if self.job:
             return
-        if self.on_home or self.group != 1:
+        if self.on_home or self.group != 1 or self.source != "all":
             self.activate_group(1)
+        self.title.set_value(t("Recherche globale", "Global search"))
         self.focus_search()
 
     def focus_search(self):
@@ -627,6 +663,7 @@ class Window(QMainWindow):
 
     def save_settings(self):
         self.settings.setValue("theme", self.theme)
+        self.settings.setValue("accent", self.accent)
         self.settings.setValue("zoom", round(self.zoom * 100))
         self.settings.setValue("reduced", self.reduced)
         self.design()
@@ -660,6 +697,7 @@ class Window(QMainWindow):
         d = Options(self)
         if d.exec_():
             self.theme = d.theme.currentData()
+            self.accent = d.accent.currentData()
             self.zoom = d.zoom.currentData()/100
             self.reduced = d.motion.isChecked()
             self.drawer = False
@@ -690,6 +728,7 @@ class Window(QMainWindow):
         self.on_home = False
         self.pages.setCurrentWidget(self.catalogue_view)
         self.group = group
+        self.source = "all"
         self.categories.setCurrentIndex(group)
         self.nav[0 if group == 0 else 6 if group >= 6 else 1].setChecked(True)
         self.title.set_value(lang.caption(TITLES[group]))
@@ -698,7 +737,7 @@ class Window(QMainWindow):
         self.search.clear()
         self.model.marked.clear()
         self.detail.purge.setChecked(group == 7)
-        self.panel.verticalScrollBar().setValue(0)
+        self.detail.scroller.verticalScrollBar().setValue(0)
         self.sorter.blockSignals(True)
         order = 1 if group == 2 else 0
         if group in (0, 1):
@@ -716,7 +755,7 @@ class Window(QMainWindow):
             effect = QGraphicsOpacityEffect(self.stack)
             self.stack.setGraphicsEffect(effect)
             self.anim = QPropertyAnimation(effect, b"opacity", self)
-            self.anim.setStartValue(.32)
+            self.anim.setStartValue(.65)
             self.anim.setEndValue(1.)
             self.anim.setDuration(145)
             self.anim.setEasingCurve(QEasingCurve.OutCubic)
@@ -734,6 +773,8 @@ class Window(QMainWindow):
         if isinstance(data, tuple):
             data, result = data
         was_home = self.on_home
+        if data.demo and not data.local_apps:
+            sources.attach(data)
         self.data = data
         self.dashboard.refresh(data, result or metrics.snapshot(demo=data.demo))
         self.demo = data.demo
@@ -757,6 +798,62 @@ class Window(QMainWindow):
             self.activate_group(1 if self.group == 0 and not counts[0] else self.group)
         self.adjust_controls()
         self.maybe_open_tools()
+
+    def source_choices(self):
+        return [("all", t("Sources", "Sources")), ("duplicates", t("Doublons possibles", "Possible duplicates")),
+                ("apt","APT"), ("snap","Snap"), ("flatpak","Flatpak"), ("appimage","AppImage"),
+                ("local", t("Locales", "Local")), ("tool", t("Commandes", "Commands")),
+                ("python","Python"), ("npm","npm")]
+
+    def source_menu(self):
+        if not self.data or self.job:
+            return
+        menu = QMenu(self)
+        for code, name in self.source_choices():
+            if code == "all":
+                name = t("Toutes les sources", "All sources")
+            if code == "duplicates":
+                name += "   ·   " + str(len(self.data.duplicates))
+            entry = menu.addAction(name)
+            entry.setData(code)
+            entry.setCheckable(True)
+            entry.setChecked(self.source == code)
+        choice = menu.exec_(self.source_btn.mapToGlobal(self.source_btn.rect().bottomLeft()))
+        if choice:
+            self.set_source(choice.data())
+        menu.deleteLater()
+
+    def set_source(self, key):
+        if self.job or key not in dict(self.source_choices()):
+            return
+        if self.group not in (0, 1) or self.on_home:
+            self.activate_group(0)
+        self.source = key
+        self.model.marked.clear()
+        self.filter_rows(first=True)
+
+    def toggle_grid(self):
+        self.grid = not self.grid
+        self.settings.setValue("grid",self.grid)
+        self.update_layout_mode()
+        self.list.setFocus()
+
+    def update_layout_mode(self):
+        show = self.grid and self.group in (0, 1) and self.width()/self.zoom >= 465
+        self.grid_showing = show
+        text = t("Vue liste","List view") if show else t("Vue grille","Grid view")
+        self.view_btn.setToolTip(text)
+        self.view_btn.setAccessibleName(text)
+        self.view_btn.setIcon(icon("menu" if show else "grid", self.colors["text"],round(17*self.zoom)))
+        self.view_btn.setVisible(self.group in (0, 1) and self.width()/self.zoom >= 465)
+        self.list.setFlow(QListView.LeftToRight if show else QListView.TopToBottom)
+        self.list.setWrapping(show)
+        space = max(1, self.list.width()-23)
+        columns = max(1, int(space/(145*self.zoom)))
+        self.list.setGridSize(QSize(space//columns,round(131*self.zoom)) if show else QSize())
+        self.list.doItemsLayout()
+        if self.list.currentIndex().isValid():
+            self.list.scrollTo(self.list.currentIndex(), QAbstractItemView.EnsureVisible)
 
     def sort_menu(self):
         menu = QMenu(self)
@@ -783,16 +880,28 @@ class Window(QMainWindow):
         order = self.sorter.currentText()
         self.sort_button.setAccessibleName(t("Trier", "Sort") + " · " + order)
         self.sort_button.setToolTip(self.sort_button.accessibleName())
-        rows = self.data.filter(self.group, self.search.text(), self.sorter.currentIndex())
-        if self.group == 0 and not rows and self.search.text().strip():
+        self.source_btn.setVisible(self.group in (0, 1))
+        name = dict(self.source_choices())[self.source]
+        self.source_btn.setText((t("Doublons","Duplicates") if self.source == "duplicates" else name) + "  ▾")
+        self.source_btn.setAccessibleName(t("Filtrer par source","Filter by source")+" · "+name)
+        rows = self.data.filter(self.group, self.search.text(), self.sorter.currentIndex(), self.source)
+        if self.source == "duplicates":
+            self.context.setText(t("Même nom, installations à comparer. Vérifiez chaque source avant de désinstaller.",
+                                   "Matching names. Compare sources before removing anything."))
+        elif self.source != "all":
+            self.context.setText(t("Filtre actif", "Active filter") + "  ·  " + name)
+        elif self.group == 0 and not rows and self.search.text().strip():
             rows = self.data.filter(1, self.search.text(), self.sorter.currentIndex())
-            self.context.setText(t("Résultats élargis à tous les paquets APT. Vérifiez le nom avant de continuer.",
-                                   "Results expanded to all APT packages. Check the name before continuing."))
+            self.context.setText(t("Recherche élargie aux paquets et aux outils de développement.",
+                                   "Search expanded to packages and development tools."))
         elif self.group == 1 and any(row.local for row in rows):
-            self.context.setText(t("La recherche inclut les applications locales. Les coches concernent uniquement APT.",
-                                   "Search includes local apps. Checkboxes apply only to APT."))
+            self.context.setText(t("Recherche dans toutes les sources. Les cases concernent uniquement APT.",
+                                   "Searching all sources. Checkboxes apply only to APT."))
         elif self.group in (0, 1):
             self.context.setText(lang.caption(EXPLANATION[self.group]))
+        if self.group == 1:
+            self.title.set_value(t("Recherche globale", "Global search") if self.source != "all" or self.search.text().strip()
+                                 else lang.caption(TITLES[1]))
         self.has_local = any(p.local for p in rows)
         self.model.load(rows)
         self.stack.setCurrentIndex(0 if rows else 1)
@@ -810,11 +919,16 @@ class Window(QMainWindow):
                 self.empty_help.setText(t("APT n’a pas pu déterminer les dépendances inutilisées.", "APT could not identify unused dependencies."))
             if self.group == 3 and not self.data.marks_known:
                 self.empty_help.setText(t("Les marques APT ne sont pas disponibles.", "APT marks are unavailable."))
-            self.recover.setText(t("Effacer la recherche", "Clear search") if self.search.text() else t("Tous les paquets", "All packages"))
+            if self.source != "all":
+                self.empty_help.setText(t("Aucun élément pour ce filtre.", "No matches for this filter."))
+            self.recover.setText(t("Effacer le filtre","Reset filter") if self.source != "all" else t("Effacer la recherche", "Clear search") if self.search.text() else t("Tous les paquets", "All packages"))
         self.selected()
         self.adjust_controls()
 
     def recover_list(self):
+        if self.source != "all":
+            self.set_source("all")
+            return
         if not self.data:
             self.loaded(demo_catalogue())
         elif self.search.text():
@@ -837,11 +951,11 @@ class Window(QMainWindow):
         return [p] if p else []
 
     def check_caption(self):
-        if self.width()/self.zoom < 310:
+        if self.width()/self.zoom < 1120:
             self.all.setText(t("Décocher", "Uncheck") if self.model.marked else t("Cocher", "Check"))
         else:
             self.all.setText(t("Tout décocher", "Uncheck all") if self.model.marked else
-                             t("Cocher les paquets APT", "Check APT packages") if self.has_local else t("Tout cocher", "Check all"))
+                             t("Cocher APT", "Check APT") if self.has_local else t("Tout cocher", "Check all"))
         self.all.setAccessibleName(self.all.text())
 
     def selection_change(self):
@@ -926,7 +1040,7 @@ class Window(QMainWindow):
 
     def adjust_controls(self):
         idle = not self.job
-        for widget in [*self.nav.values(), *self.tools_nav, self.search, self.sorter, self.sort_button, self.reload_btn, self.list,
+        for widget in [*self.nav.values(), *self.tools_nav, self.search, self.sorter, self.sort_button, self.reload_btn, self.list, self.view_btn, self.source_btn,
                        self.categories, self.home_button, self.quick, self.search_btn, self.dashboard,
                        self.detail.preview, self.unmark, self.more, self.detail.purge]:
             widget.setEnabled(idle)
@@ -1016,8 +1130,51 @@ class Window(QMainWindow):
         self.run(t("Simulation des changements…", "Simulating changes…"), partial(simulate, data, keys, purge),
                  lambda plan:self.review(data, plan, purge))
 
+    def inspect_source(self, item):
+        import market
+        import projects
+        from workshop import ask
+        source = item.local
+        obj = source.payload
+        details = source.provider + "  ·  " + item.version + "\n" + source.identity
+        if self.locked or self.demo or item.safeguard or source.kind in ("python","npm"):
+            message(self,item.name,item.reason,details)
+            return
+        if source.kind in ("appimage","tool"):
+            if obj.kind not in ("Local","AppImage"):
+                message(self,item.name,item.reason,details)
+                return
+            if ask(self, item.name, t("Déplacer uniquement ce fichier dans la corbeille ? Les autres fichiers et les raccourcis restent en place.",
+                   "Move only this file to the trash? Other files and launchers stay in place."),
+                   t("Mettre à la corbeille", "Move to trash"), details, True):
+                self.run(t("Déplacement…","Moving…"),lambda:projects.trash(obj),lambda _:self.reload())
+            return
+        if source.kind not in ("snap","flatpak"):
+            return
+        note = (t("Snap peut aussi retirer les données associées. Sauvegardez-les et vérifiez la cible.",
+                  "Snap may also remove associated data. Back it up and verify the target.") if obj.kind=="snap" else
+                t("Vérifiez l’identifiant et la portée Flatpak. Les données personnelles sont conservées.",
+                  "Review the Flatpak ID and scope. Personal data is kept."))
+        if not ask(self, item.name, note, t("Désinstaller","Uninstall"), details + "\n" + obj.origin, True):
+            return
+
+        def change():
+            if obj.kind=="flatpak":
+                return market.change_flatpak(obj, False, self.locked)
+            return tr.apply("snap-remove",obj.stamp,[obj.key],read_only=self.locked)
+
+        def finished(output, ok=True):
+            warning = insights.record("remove",[obj],ok)
+            message(self,item.name,(t("Retrait terminé.", "Removed.") if ok else
+                                    t("Retrait interrompu.", "Removal stopped."))+warning, output)
+            self.reload()
+        self.run(t("Retrait en cours…","Removing…"),change,finished,lambda error:finished(error,False))
+
     def inspect_local(self, item):
         if self.job or not item.local:
+            return
+        if isinstance(item.local, sources.Source):
+            self.inspect_source(item)
             return
         app = item.local.installation
         if not app:
