@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 6.2.0 — 18 décembre 2026
+
+- Recherche des applications du menu personnel avec Ctrl + K et dans Applications.
+- Lecture des reçus de CyberBot Linux et aperçu du retrait par version. Conservation du profil et des fichiers modifiés.
+- Tri par installation récente ou ancienne, par nom et par taille. Distinction entre installation et mise à niveau APT.
+- Mémorisation du tri et accès au classement sur écran étroit.
+- Sélection de la version courante par `installer.sh` à partir des métadonnées Debian.
+
 ## 6.1.0 — 18 décembre 2026
 
 - Détection de projets locaux et prise en charge des désinstalleurs utilisateur.

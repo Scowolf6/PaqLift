@@ -4,6 +4,11 @@
 
 La branche [`main`](https://github.com/Scowolf6/PaqLift/tree/main) contient la version stable et sa documentation. La branche [`develop`](https://github.com/Scowolf6/PaqLift/tree/develop) réunit les changements à vérifier avant la prochaine version.
 
+## Applications et tri depuis la version 6.2
+
+- [`feature/tri-installation`](https://github.com/Scowolf6/PaqLift/tree/feature/tri-installation) contient la [lecture des journaux dpkg](../src/chronology.py) et les [tests des dates et des tris](../tests/test_chronology.py).
+- [`feature/applications-locales`](https://github.com/Scowolf6/PaqLift/tree/feature/applications-locales) ajoute les [lanceurs personnels](../src/localapps.py), la [vérification des reçus](../src/receipts.py) et les [tests de conservation des fichiers](../tests/test_localapps.py).
+
 ## Exemple de revue en deux minutes
 
 1. Ouvrez [la comparaison de la simulation APT](https://github.com/Scowolf6/PaqLift/compare/main...feature/simulation-apt). Le test sélectionne Blender et l’une de ses extensions. Le total attendu reste de 411 Mio, même si Blender apparaît deux fois.
