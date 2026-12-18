@@ -319,7 +319,7 @@ class WorkshopTests(LocalTest):
         dialog.show()
         self.addCleanup(dialog.close)
         with patch.object(tr, "apply") as admin, patch.object(market, "invoke") as invoke:
-            for index in range(8):
+            for index in range(9):
                 if index:
                     dialog.buttons[index].click()
                 self.wait(dialog)
@@ -340,7 +340,7 @@ class WorkshopTests(LocalTest):
                     QTest.qWait(30)
                     self.wait(dialog)
                     self.assertEqual(dialog.days, 90)
-                if index >= 5:
+                if 5 <= index <= 7:
                     buttons = dialog.host.widget().findChildren(QPushButton)
                     self.assertTrue(buttons)
                     self.assertTrue(all(not button.isEnabled() for button in buttons))
