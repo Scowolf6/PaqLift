@@ -150,6 +150,8 @@ def residues(data, installed, events, home=None):
     home = home or Path.home()
     live = {p.base.casefold() for p in data.entries.values() if not p.residual}
     live.update(x.base.casefold() for x in installed)
+    live.update(p.name.casefold() for p in data.local_apps.values())
+    live.update(p.key.partition("/")[2].casefold() for p in data.local_apps.values() if p.channel=="local")
     gone = {x.base.casefold() for x in data.entries.values() if x.residual}
     gone.update(ev.app.base.casefold() for ev in events if ev.ok and ev.action in ("remove", "purge"))
     gone -= live

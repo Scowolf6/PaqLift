@@ -357,6 +357,10 @@ class Window(QMainWindow):
         self.warning = button(t("Voir les avertissements", "Show warnings"), self.warnings, "link")
         self.warning.hide()
         self.main.addWidget(self.warning, 0, Qt.AlignLeft)
+        self.followup = button(t("Examiner les dossiers restants", "Review leftover folders"),
+                               self.inspect_leftovers,"link")
+        self.followup.hide()
+        self.main.addWidget(self.followup, 0, Qt.AlignLeft)
         self.pages = QStackedWidget()
         self.pages.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
         self.dashboard = Dashboard(self)
@@ -668,6 +672,11 @@ class Window(QMainWindow):
         self.settings.setValue("reduced", self.reduced)
         self.design()
 
+    def inspect_leftovers(self):
+        if not self.job and self.data:
+            self.followup.hide()
+            self.tools(3)
+
     def tools(self, page=0):
         if self.job:
             return
@@ -688,6 +697,8 @@ class Window(QMainWindow):
                     self.preview(False)
                     break
         elif dialog.changed:
+            if dialog.removed:
+                self.followup.show()
             self.reload()
         dialog.deleteLater()
 
@@ -1165,6 +1176,8 @@ class Window(QMainWindow):
 
         def finished(output, ok=True):
             warning = insights.record("remove",[obj],ok)
+            if ok:
+                self.followup.show()
             message(self,item.name,(t("Retrait terminé.", "Removed.") if ok else
                                     t("Retrait interrompu.", "Removal stopped."))+warning, output)
             self.reload()
@@ -1227,6 +1240,8 @@ class Window(QMainWindow):
             return
         def result(text, ok=True):
             if affected:
+                if ok and action in ("remove","purge"):
+                    self.followup.show()
                 warning = insights.record(action, affected, ok)
                 if warning:
                     text += "\n"+warning

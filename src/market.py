@@ -42,7 +42,7 @@ class App:
     def provider(self):
         if self.kind == "flatpak":
             return "Flatpak · " + (t("Utilisateur", "User") if self.scope == "user" else t("Système", "System"))
-        return {"apt":"APT", "snap":"Snap"}.get(self.kind, "?")
+        return {"apt":"APT", "snap":"Snap", "appimage":"AppImage", "local":t("Locale","Local")}.get(self.kind, "?")
 
 
 def invoke(args, change=False, user=False):

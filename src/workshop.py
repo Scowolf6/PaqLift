@@ -11,6 +11,7 @@ from PyQt5.QtWidgets import (QDialog, QFileDialog, QComboBox, QTreeWidget, QTree
                              QWidget, QCheckBox, QLineEdit, QPlainTextEdit, QButtonGroup,
                              QAbstractItemView, QProgressBar)
 
+import backup
 import desktop
 import insights as stats
 import market
@@ -36,7 +37,8 @@ def pages():
             (t("Démarrage", "Startup"), "layers"),
             (t("Mises à jour", "Updates"), "export"),
             (t("Icône du bureau", "Desktop icon"), "grid"),
-            (t("Projets locaux", "Local projects"), "box")]
+            (t("Projets locaux", "Local projects"), "box"),
+            (t("Sauvegardes", "Backups"), "file")]
 
 
 class Ring(QWidget):
@@ -151,6 +153,8 @@ class Workshop(QDialog):
         self.demo = win.demo
         self.data = win.data or Catalogue({})
         self.changed = False
+        self.removed = False
+        self.imported = None
         self.job = None
         self.days = 30
         self.setWindowTitle(t("Outils de PaqLift", "PaqLift tools"))
@@ -191,7 +195,7 @@ class Workshop(QDialog):
         self.title = FitLabel(role="big")
         head.addWidget(self.title, 1)
         self.mode = label(t("Démonstration", "Demo") if self.demo else
-                        t("Lecture seule", "Read only") if self.locked else "PaqLift 6", "mint")
+                        t("Lecture seule", "Read only") if self.locked else "PaqLift 7", "mint")
         head.addWidget(self.mode)
         self.refresh = button("", lambda:self.open_page(self.page), "plain", tip=t("Actualiser", "Refresh"))
         self.refresh.setIcon(icon("refresh", self.colors["text"], round(18*self.zoom)))
@@ -309,6 +313,8 @@ class Workshop(QDialog):
 
     def obtain(self):
         demo = self.demo
+        if self.page == 9:
+            return backup.compare(self.imported,self.data) if self.imported is not None else None
         if self.page == 8:
             if demo:
                 return [projects.Project("Atelier", "APT", "atelier-rendu")]
@@ -338,6 +344,8 @@ class Workshop(QDialog):
             return items, notes
         apps = [a for a in apps if not a.protected]
         apps.extend(stats.from_apt(p) for p in self.data.entries.values() if p.app and not p.residual)
+        apps.extend(market.App(p.channel,p.name,p.name,p.version,protected=True)
+                    for p in self.data.local_apps.values() if p.channel in ("local","appimage"))
         evidence = stats.last_seen() if not demo else {
             "blender":int(time.time()-75*86400), "gimp":int(time.time()-45*86400),
             "inkscape":int(time.time()-6*86400), "vlc":int(time.time()-12*86400)}
@@ -346,7 +354,7 @@ class Workshop(QDialog):
     def render(self, data):
         self.reset()
         names = (self.storage, self.apps, self.history, self.residues, self.usage,
-               self.startup, self.updates, self.shortcut, self.projects)
+               self.startup, self.updates, self.shortcut, self.projects, self.backups)
         names[self.page](data)
         self.reflow()
 
@@ -447,6 +455,10 @@ class Workshop(QDialog):
         items, notes = value
         self.info(t("Correspondances de nom avec des logiciels retirés. Ces dossiers peuvent contenir vos données. Vérifiez-les dans le gestionnaire de fichiers. Aucun effacement automatique.",
                     "Name matches with removed applications. These folders may contain personal data. Inspect them in your file manager. Nothing is deleted automatically."))
+        if items:
+            estimate = sum(kib for _,kib,_ in items)
+            self.info(t("Taille des dossiers repérés", "Size of matching folders")+"  "+
+                      ("≥ " if any(row[2] for row in items) else "≈ ")+size(estimate), "strong")
         self.notes(notes)
         if self.rows([t("Dossier", "Folder"), t("Taille estimée", "Estimated size")],
              [((str(path).replace(str(Path.home()), "~", 1), ("≥ " if partial else "")+size(kib)), path)
@@ -622,6 +634,57 @@ class Workshop(QDialog):
                  t("Ouvrir le dossier", "Open folder"), item.target):
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(item.target).parent)))
 
+    def backups(self, comparison):
+        self.info(t("Enregistrez une liste JSON des applications et paquets APT manuels. Les fichiers personnels et les réglages restent sur ce PC.",
+                    "Save a JSON list of applications and manually marked APT packages. Personal files and preferences stay on this computer."))
+        self.action(t("Enregistrer la liste", "Save list"), self.save_list, not self.demo, "plain")
+        self.action(t("Ouvrir une liste", "Open list"), self.open_list, not self.demo)
+        if comparison is None:
+            self.info(t("Ouvrez une liste pour voir ce qui manque. Chaque réinstallation est à confirmer séparément. Les projets locaux et AppImage restent à installer manuellement.",
+                        "Open a list to see what is missing. Confirm each reinstall separately. Local projects and AppImages require manual setup."))
+            return
+        names = {"present":t("Présent","Installed"), "missing":t("Absent","Missing"),
+                 "manual":t("Manuel","Manual"), "origin":t("Autre dépôt","Other remote")}
+        self.info(t("Vérifiez les identifiants et les dépôts. Seules les versions disponibles actuellement sont proposées.",
+                    "Check package IDs and remotes. Only currently available versions are offered."),"warning")
+        if self.rows([t("Identifiant","Identifier"),"Source",t("État","Status")],
+                     [((app.key,app.provider+(" · "+app.origin if app.origin else ""),names[state]),(state,app))
+                      for state,app in comparison],height=185):
+            restore = self.action(t("Préparer la réinstallation","Review reinstall"),self.restore_one,
+                                  False,short_text=t("Réinstaller…","Reinstall…"))
+            def enable():
+                row = self.table.chosen()
+                restore.setEnabled(bool(not self.locked and row and row[0]=="missing"))
+            self.table.itemSelectionChanged.connect(enable)
+            enable()
+
+    def save_list(self):
+        if self.demo or self.job:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, t("Enregistrer la liste", "Save list"),
+                                              "PaqLift.json", "PaqLift (*.json)")
+        if path:
+            def done(count):
+                self.status.set_value(t("Éléments enregistrés", "Saved items")+" · "+str(count))
+            self.run(lambda:backup.save(path,self.data),done,self.problem)
+
+    def open_list(self):
+        if self.demo or self.job:
+            return
+        path, _ = QFileDialog.getOpenFileName(self, t("Ouvrir une liste","Open list"), "", "PaqLift (*.json)")
+        if path:
+            def done(items):
+                self.imported = items
+                self.open_page(9)
+            self.run(lambda:backup.load(path),done,self.problem)
+
+    def restore_one(self):
+        if self.locked or self.demo or self.job or not self.table:
+            return
+        row = self.table.chosen()
+        if row and row[0]=="missing" and not row[1].protected:
+            self.propose(True, stats.Event("", "remove", row[1]))
+
     def updates(self, _value):
         self.release = ReleaseCard(self)
         self.body.addWidget(self.release)
@@ -719,8 +782,8 @@ class Workshop(QDialog):
         message(self, t("Opération interrompue", "Action stopped"),
                 t("Vérifiez les informations avant de réessayer.", "Check the details before retrying."), info)
 
-    def propose(self, install):
-        selected = self.table.chosen()
+    def propose(self, install, selected=None):
+        selected = selected or self.table.chosen()
         if not selected:
             return
         if install and (not selected.ok or selected.action not in ("purge", "remove")):
@@ -777,5 +840,9 @@ class Workshop(QDialog):
             self.changed = True
             message(self, title, t("Terminé.", "Completed.")+warning if ok else
                     t("L’opération a échoué.", "Action failed.")+warning, output)
-            self.open_page(self.page)
+            if ok and (not install or self.page==9):
+                self.removed = not install
+                self.accept()
+            else:
+                self.open_page(self.page)
         self.run(change, complete, lambda error:complete(error, False))

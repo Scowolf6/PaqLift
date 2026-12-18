@@ -319,7 +319,7 @@ class WorkshopTests(LocalTest):
         dialog.show()
         self.addCleanup(dialog.close)
         with patch.object(tr, "apply") as admin, patch.object(market, "invoke") as invoke:
-            for index in range(9):
+            for index in range(len(dialog.buttons)):
                 if index:
                     dialog.buttons[index].click()
                 self.wait(dialog)

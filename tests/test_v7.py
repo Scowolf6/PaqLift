@@ -76,3 +76,32 @@ class View(unittest.TestCase):
         self.assertEqual(self.settings.value("accent"),"iris")
         self.assertNotEqual(w.colors["accent"],style.palette(w.theme)["accent"])
         self.assertEqual(style.palette("contraste","iris"),style.palette("contraste"))
+
+    def test_restoration_requires_explicit_choice(self):
+        from unittest.mock import patch
+        import backup
+        import workshop
+        w = self.w
+        def wait(d):
+            for _ in range(150):
+                QTest.qWait(8)
+                if not d.job:
+                    return
+            self.fail("Timeout")
+        with patch("transaction.apply") as admin, patch("market.invoke") as invoke:
+            d = workshop.Workshop(w,9)
+            self.addCleanup(d.close)
+            d.show()
+            wait(d)
+            d.imported = [backup.parse(dict(kind="apt",key="missing-app",scope="",origin=""))]
+            d.open_page(9)
+            wait(d)
+            self.assertEqual(d.table.chosen()[0],"missing")
+            with patch.object(d,"propose") as preview:
+                d.restore_one()
+                preview.assert_not_called()
+                d.demo = d.locked = False
+                d.restore_one()
+                self.assertEqual(preview.call_args.args[1].app.key,"missing-app")
+            admin.assert_not_called()
+            invoke.assert_not_called()
