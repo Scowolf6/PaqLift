@@ -357,6 +357,7 @@ class Dashboard(QScrollArea):
 
     def render_apps(self):
         self.switch_order.setText(t("Par taille","By size") if self.recent else t("Récentes","Recent"))
+        self.switch_order.setAccessibleName(self.switch_order.text())
         if self.recent:
             ordered = sorted((p for p in self.applications if p.installed), key=lambda p:p.installed, reverse=True)
         else:

@@ -19,6 +19,7 @@ class SpreadsheetExport(unittest.TestCase):
             with path.open(encoding="utf-8-sig", newline="") as stream:
                 header, row = csv.reader(stream, delimiter=";")
         self.assertEqual(len(header), len(row))
+        self.assertEqual(header[-2], "Source")
         return row
 
     def test_quotes_separators_newlines_and_missing_size_survive_export(self):

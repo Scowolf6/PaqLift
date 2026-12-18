@@ -1,5 +1,5 @@
 Package: uninstallpro
-Version: 6.3.0
+Version: 7.0.0
 Architecture: all
 Section: admin
 Priority: optional
@@ -9,6 +9,6 @@ Provides: paqlift
 Recommends: xdg-user-dirs, libglib2.0-bin, desktop-file-utils
 Suggests: snapd, flatpak, zenity
 Description: PaqLift — gestion des applications, du stockage et du démarrage
- Examinez les paquets APT, Snap et Flatpak. Contrôlez les retraits,
- les applications au démarrage et les mises à jour de PaqLift.
+ Retrouvez les paquets APT, Snap, Flatpak et vos applications locales.
+ Vérifiez chaque retrait, sauvegardez la liste et gérez les mises à jour.
  Le nom de paquet historique permet de mettre à jour UninstallPro.

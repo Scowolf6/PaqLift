@@ -130,6 +130,8 @@ class Interface(unittest.TestCase):
             rows = list(csv.reader(f, delimiter=";"))
             self.assertEqual(len(rows), 13)
             self.assertEqual(rows[1][1], "blender")
+            self.assertEqual(rows[1][-2], "APT")
+            self.assertIn("Snap",[row[-2] for row in rows])
             self.assertTrue(rows[1][-1].startswith("'="))
 
     def test_recent_order_is_available_on_narrow_windows(self):

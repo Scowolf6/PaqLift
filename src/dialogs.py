@@ -21,11 +21,11 @@ def write_csv(path, rows):
     with open(path, "w", encoding="utf-8-sig", newline="") as stream:
         out = csv.writer(stream, delimiter=";")
         out.writerow((t("Nom", "Name"), t("Paquet", "Package"), "Version", "Architecture", t("Taille (Kio)", "Size (KiB)"),
-                      "Section", t("Marque", "APT mark"), "Protection", "Description"))
+                      "Section", t("Marque", "APT mark"), "Protection", "Source", "Description"))
         for p in rows:
             out.writerow(safe(t) for t in (p.name, p.key, p.version, p.arch,
                          "" if p.kib is None else p.kib, p.section, p.flag,
-                         t("Oui", "Yes") if p.safeguard else t("Non", "No"), p.summary))
+                         t("Oui", "Yes") if p.safeguard else t("Non", "No"), p.origin, p.summary))
 
 
 class Sheet(QDialog):
@@ -79,9 +79,10 @@ class Review(Sheet):
         stripped = [(op, k) for op, k in plan.changes if op in ("Purg", "Remv")]
         info = str(len(stripped)) + (t(" paquet à retirer", " package to remove") if len(stripped) == 1 else t(" paquets à retirer", " packages to remove"))
         if plan.total is not None:
-            info += "    •    " + size(plan.total) + t(" installés", " installed")
             if not plan.caution and plan.total and all(op in ("Purg","Remv") for op, _ in plan.changes):
                 info += t("\nEspace récupérable estimé", "\nEstimated reclaimable space") + "  ≈  " + size(plan.total)
+            else:
+                info += "    •    " + size(plan.total) + t(" installés", " installed")
         self.add(info, "strong")
         self.add(t("La purge retire aussi les configurations système gérées par dpkg. Les données "
                  "personnelles peuvent rester sur le disque.", "Purging also removes system settings managed by dpkg. Personal data may remain on disk.") if purge else
@@ -203,7 +204,7 @@ def help_dialog(win):
           "un retrait groupé. La liste des paquets concernés apparaît avant l’authentification.", "Select a row to view its details. Check several rows to simulate a batch removal. The full list appears before authentication."))
     d.add(t("Raccourcis", "Shortcuts"), "strong")
     for keys, action in (("Alt + 0", t("Tableau de bord", "Dashboard")),
-                         ("Ctrl + K", t("Chercher des paquets et applications locales", "Search packages and local apps")),
+                         ("Ctrl + K", t("Chercher dans toutes les sources", "Search across all sources")),
                          (t("Flèches ← →", "Left / Right"), t("Parcourir la courbe d’activité", "Explore activity by day")),
                          ("Ctrl + T", t("Outils et stockage", "Tools and storage")), ("Ctrl + F", t("Rechercher", "Search")), (t("Flèches et Espace", "Arrows and Space"), t("Parcourir et cocher", "Browse and check")),
                          (t("Entrée", "Enter"), t("Afficher la fiche", "Show details")), ("Ctrl + A", t("Cocher les paquets APT", "Check APT packages")),

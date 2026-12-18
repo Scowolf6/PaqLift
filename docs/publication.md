@@ -4,7 +4,7 @@ Le projet est maintenu dans [Scowolf6/PaqLift](https://github.com/Scowolf6/PaqLi
 
 ## Vérifier une construction
 
-Depuis une copie propre de la version 6.3.0, exécutez les commandes ci-dessous.
+Depuis une copie propre de la version 7.0.0, exécutez les commandes ci-dessous.
 
 ```bash
 /usr/bin/python3 -m unittest discover -s tests -v
@@ -12,10 +12,10 @@ desktop-file-validate packaging/paqlift.desktop
 ./construire-deb.sh
 /usr/bin/python3 tools/verifier.py
 /usr/bin/python3 tools/test-lanceur.py
-(cd dist && sha256sum -c PaqLift_6.3.0_all.deb.sha256)
+(cd dist && sha256sum -c PaqLift_7.0.0_all.deb.sha256)
 ```
 
-Le dossier local `dist/` reste hors du suivi Git. Le répertoire [distributions/6.3.0](../distributions/6.3.0) contient le paquet de référence et son empreinte. Le [guide d’architecture](architecture.md) détaille les vérifications sur une machine virtuelle.
+Le dossier local `dist/` reste hors du suivi Git. Le répertoire [distributions/7.0.0](../distributions/7.0.0) contient le paquet de référence et son empreinte. Le [guide d’architecture](architecture.md) détaille les vérifications sur une machine virtuelle.
 
 ## Préparer la version suivante
 

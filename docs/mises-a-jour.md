@@ -4,7 +4,9 @@
 
 Dans PaqLift 6.3 ou ultérieur, ouvrez **Mises à jour**, cliquez sur **Vérifier** et lisez le numéro de version proposé. Cliquez sur **Installer** pour accepter le téléchargement et l’installation. L’autorisation passe par polkit. PaqLift affiche la progression, contrôle la version avec dpkg et redémarre dans votre session.
 
-Pour passer de la 6.1 ou de la 6.2 à la 6.3, utilisez **Vérifier sur GitHub → Télécharger** et confirmez dans l’installateur Ubuntu, ou exécutez `sudo apt install ./PaqLift_6.3.0_all.deb` dans le dossier du fichier. Fermez ensuite l’ancienne fenêtre et relancez PaqLift.
+Pour passer de la 6.1 ou de la 6.2 à la 7.0, utilisez **Vérifier sur GitHub → Télécharger** et confirmez dans l’installateur Ubuntu, ou exécutez `sudo apt install ./PaqLift_7.0.0_all.deb` dans le dossier du fichier. Fermez ensuite l’ancienne fenêtre et relancez PaqLift.
+
+Depuis la version 7, **Préférences → Signaler les mises à jour de PaqLift** active une lecture du manifeste au démarrage. Le réglage est facultatif. Le bouton **Mise à jour des applications** concerne les autres logiciels et ne modifie ni le canal GitHub ni le minuteur de PaqLift.
 
 ## Fonctionnement du canal GitHub
 
@@ -33,7 +35,7 @@ Le troisième argument du script doit être un dossier inexistant. Remplacez le 
 ./construire-deb.sh
 /usr/bin/python3 tools/verifier.py
 gpg --list-secret-keys --fingerprint
-sh tools/depot-apt.sh dist/PaqLift_6.3.0_all.deb EMPREINTE_COMPLETE ../paqlift-apt-6.3.0
+sh tools/depot-apt.sh dist/PaqLift_7.0.0_all.deb EMPREINTE_COMPLETE ../paqlift-apt-7.0.0
 ```
 
 Le script vérifie le nom technique et l’architecture du paquet, prépare `Packages`, `Packages.gz` et `Release`, génère `InRelease`, exporte la clé publique `paqlift.gpg` puis vérifie la signature. En cas d’échec, laissez le dossier incomplet hors ligne. Déployez exclusivement les fichiers publics du dossier produit sur l’hébergement HTTPS que vous avez choisi. Publiez l’empreinte de la clé par un canal indépendant.

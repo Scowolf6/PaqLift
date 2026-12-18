@@ -1,21 +1,23 @@
 # Prendre en main PaqLift
 
-PaqLift 6.3 met à jour PaqLift 6.2, PaqLift 6.1, PaqLift 6.0, PaqLift 5, PaqLift 4 et UninstallPro 3. Le paquet conserve le nom technique `uninstallpro` pour que dpkg reconnaisse la mise à jour. Le menu des applications affiche **PaqLift**. L’ancienne commande fonctionne toujours.
+PaqLift 7.0 met à jour PaqLift 6.3, PaqLift 6.2, PaqLift 6.1, PaqLift 6.0, PaqLift 5, PaqLift 4 et UninstallPro 3. Le paquet conserve le nom technique `uninstallpro` pour que dpkg reconnaisse la mise à jour. Le menu des applications affiche **PaqLift**. L’ancienne commande fonctionne toujours.
 
 ## Installation et mise à jour
+
+Depuis PaqLift 6.3, ouvrez **Mises à jour → Vérifier → Installer**. Après l’autorisation du système, attendez la fin de l’installation et la relance de PaqLift.
 
 Depuis PaqLift 6.1 ou 6.2, ouvrez **Mises à jour → Vérifier sur GitHub → Télécharger**. Confirmez dans l’installateur Ubuntu puis fermez et rouvrez PaqLift.
 
 Pour une installation par APT, fermez l’ancienne fenêtre. Ouvrez un terminal dans le dossier qui contient le fichier téléchargé et vérifiez le plan proposé par APT avant de confirmer.
 
 ~~~bash
-sudo apt install ./PaqLift_6.3.0_all.deb
+sudo apt install ./PaqLift_7.0.0_all.deb
 paqlift --installer-icone
 paqlift --version
 paqlift
 ~~~
 
-La version attendue est **6.3.0**. L’installation peut télécharger les dépendances Qt. Si le menu conserve l’ancien nom, déconnectez puis rouvrez votre session. Lancez l’interface avec votre compte habituel. Les modifications système nécessitent une session graphique avec un agent polkit.
+La version attendue est **7.0.0**. L’installation peut télécharger les dépendances Qt. Si le menu conserve l’ancien nom, déconnectez puis rouvrez votre session. Lancez l’interface avec votre compte habituel. Les modifications système nécessitent une session graphique avec un agent polkit.
 
 ### Trouver le lanceur
 
@@ -32,7 +34,7 @@ Le tableau de bord est la page de démarrage. Les cartes du haut ouvrent les lis
 - Sélectionnez **7 j**, **30 j** ou **90 j** pour modifier la courbe. Survolez-la ou cliquez sur une date puis utilisez les flèches. Les touches Début et Fin accèdent aux deux extrémités.
 - Les opérations correspondent aux lignes d’installation, de mise à niveau, de retrait et de purge des fichiers locaux `dpkg.log` et de leurs rotations lisibles. Une commande concernant plusieurs paquets peut produire plusieurs opérations. Les événements Snap et Flatpak sont exclus du tracé.
 - Une journée sans trace disponible ne reçoit pas la valeur zéro. Une période incomplète est signalée par « partiel ». Les valeurs du mode démo sont fictives.
-- Cliquez sur une application du classement pour consulter sa fiche. **Tout voir** ouvre le catalogue trié par taille décroissante. La flèche de la carte **Disque système** ouvre le détail du stockage.
+- Cliquez sur une application du classement pour consulter sa fiche. **Tout voir** ouvre le catalogue selon le classement choisi, par date ou par taille. La flèche de la carte **Disque système** ouvre le détail du stockage.
 - Le menu devient compact quand la largeur diminue. Ouvrez-le avec l’icône en haut à gauche ou **Ctrl + M**. Si les cartes ne tiennent plus côte à côte, faites défiler la page verticalement.
 
 Le thème sombre est proposé par défaut. Une préférence précédente reste prioritaire. Le bouton soleil ou lune en haut de la fenêtre permet de passer d’un thème à l’autre. Vous pouvez aussi lancer `paqlift --theme sombre`, `paqlift --theme clair` ou `paqlift --theme contraste`. PaqLift mémorise votre choix.
@@ -42,6 +44,12 @@ Le thème sombre est proposé par défaut. Une préférence précédente reste p
 - **Démonstration** avec `paqlift --demo`. Explorez l’inventaire fictif, ouvrez **Applications**, choisissez Blender et simulez son retrait. Deux extensions fictives apparaissent en tête de liste. Aucun accès à APT n’est nécessaire.
 - **Lecture seule** avec `paqlift --lecture-seule`. Consultez vos paquets réels et simulez un retrait. Les actions administratives sont indisponibles.
 - **Mode normal** avec `paqlift`. Seule la version installée propose de valider une opération. Polkit gère l’authentification.
+
+## Filtrer les sources
+
+Appuyez sur **Ctrl + K** puis recherchez un nom. Le bouton **Sources** limite les résultats à un format. **Doublons possibles** compare les noms des applications. Vérifiez chaque identifiant et la portée utilisateur ou système de Flatpak avant de choisir. Le bouton voisin bascule entre grille et liste. Les cases servent uniquement à sélectionner des paquets APT.
+
+Pour les applications distribuées hors gestionnaire, PaqLift lit notamment les lanceurs personnels et repère les fichiers AppImage dans les dossiers usuels du compte. Les modules Python et npm détectés localement restent en lecture seule. Un fichier personnel admissible peut être placé dans la corbeille après confirmation de son chemin.
 
 ## Classer les installations
 
@@ -96,6 +104,10 @@ Le repérage s’appuie sur le nom d’un logiciel retiré et les dossiers direc
 
 **Peu utilisés** s’appuie sur les traces déjà présentes dans GNOME ou les documents récents XBEL. Les dates sont estimées, avec des seuils de 30 à 180 jours. **Inconnu** signifie qu’aucun indice exploitable n’a été associé au logiciel. PaqLift n’installe aucun moniteur d’activité et n’enregistre pas les noms des documents consultés.
 
+### Sauvegardes
+
+Cliquez sur **Enregistrer la liste** et conservez le fichier JSON dans un emplacement privé. Il peut révéler les noms des logiciels utilisés. Ouvrez la liste sur un autre poste. Sélectionnez une ligne **Absent**, cliquez sur **Préparer la réinstallation**, examinez la source et confirmez. La version installée dépend des dépôts actuels. Les applications marquées **Manuel** nécessitent leur installateur. Les profils et les documents se sauvegardent séparément.
+
 ### Démarrage et mises à jour
 
 **Démarrage** agit uniquement sur des lanceurs XDG de session. Pour un lanceur système, la désactivation crée une préférence personnelle réversible. Le changement s’applique à la connexion suivante. Les services système et certains composants sensibles sont exclus.
@@ -110,7 +122,13 @@ En cas d’annulation ou de problème de réseau, refaites une vérification. Si
 
 **Afficher les options APT** ouvre le contrôle de l’index local et la gestion du minuteur quotidien. Le minuteur reste facultatif et utilise uniquement les sources APT configurées. Son activation demande une autorisation distincte.
 
+Le bouton **Mise à jour des applications** ouvre une recherche distincte. Cliquez sur **Rechercher les mises à jour**. APT lit les index actuels du PC. Snap et Flatpak peuvent contacter leurs dépôts. Sélectionnez une ligne, cliquez sur **Vérifier la sélection** puis sur **Installer** si la source et la version vous conviennent. Utilisez le gestionnaire de votre distribution pour les opérations impliquant plusieurs paquets APT.
+
+Dans **Préférences**, activez **Signaler les mises à jour de PaqLift** pour consulter le manifeste GitHub au démarrage. La vérification est désactivée par défaut.
+
 ## Accessibilité
+
+La couleur d’accent se règle dans **Préférences**. Le thème à contraste élevé conserve ses propres couleurs. Dans une fenêtre étroite, cliquez sur **Détails** pour ouvrir la fiche.
 
 Ouvrez **Préférences** pour choisir le français ou l’anglais, changer le thème, agrandir le texte de 100 à 200 % ou réduire les animations. Les préférences sont enregistrées avec Qt dans les paramètres de votre compte. Sur un écran étroit, le menu réunit les catégories et le bouton **Détails** ouvre la fiche.
 
@@ -118,7 +136,7 @@ Ouvrez **Préférences** pour choisir le français ou l’anglais, changer le th
 | --- | --- |
 | Tab / Maj + Tab | Parcourir les commandes |
 | Alt + 0 | Tableau de bord |
-| Ctrl + K | Chercher dans les paquets APT et les applications locales |
+| Ctrl + K | Chercher dans toutes les sources |
 | Ctrl + F | Chercher dans la catégorie active |
 | Flèches gauche et droite sur la courbe | Consulter les jours successifs |
 | Ctrl + T | Ouvrir les outils |
@@ -145,7 +163,7 @@ Pour les installations manuelles, consultez la rubrique Projets locaux ci-dessou
 
 ## Retrouver un projet installé par script
 
-1. Ouvrez **Projets locaux**. Cherchez le nom du projet, de la commande ou du chemin. La liste inclut les exécutables de ~/.local/bin, ~/bin, /usr/local/bin et /usr/local/sbin, les projets sous /opt et les lanceurs de bureau. Un fichier repéré peut aussi appartenir à un paquet.
+1. Ouvrez **Tous les outils → Projets locaux**. Cherchez le nom du projet, de la commande ou du chemin. La liste inclut les exécutables de ~/.local/bin, ~/bin, /usr/local/bin et /usr/local/sbin, les projets sous /opt et les lanceurs de bureau. Un fichier repéré peut aussi appartenir à un paquet.
 2. Cliquez sur **Examiner un dossier** et choisissez le dossier source ou celui de compilation. Sélectionnez la ligne de type Projet puis **Examiner la sélection**. PaqLift inspecte aussi le sous-dossier build. Un manifeste CMake est une piste de vérification.
 3. Si vous connaissez le projet et avez vérifié ses sources, choisissez **Désinstaller depuis les sources** puis son Makefile contenant une cible uninstall ou son uninstall.sh compatible Bash. Lisez le chemin, la commande et le fichier avant de confirmer. Le code du projet peut appeler d’autres fichiers et supprimer vos données. La procédure utilise les droits du compte courant et ne permet aucune saisie interactive.
 4. Une installation système effectuée avec sudo peut nécessiter la procédure administrateur de l’auteur. Une installation sans désinstalleur ne peut pas être annulée automatiquement. Après un échec, contrôlez les éventuels changements partiels. Ne relancez pas install.sh pour désinstaller.

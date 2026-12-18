@@ -185,7 +185,7 @@ class Details(QFrame):
             v.set_value(values[i])
             v.setVisible(not many or i == 3)
             k.setVisible(not many or i == 3)
-        self.fields[4][2].setToolTip(date_text(p) + " · " + (
+        self.fields[4][2].setToolTip(date_text(p) if not p.installed else date_text(p) + " · " + (
             t("Date estimée du fichier local", "Estimated from local file") if p.estimated else
             t("Dernière installation dans les journaux dpkg", "Last install in dpkg logs")))
         full = self.win.full_kib
