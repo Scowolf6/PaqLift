@@ -1,21 +1,21 @@
 # Prendre en main PaqLift
 
-PaqLift 6.2 met à jour PaqLift 6.1, PaqLift 6.0, PaqLift 5, PaqLift 4 et UninstallPro 3. Le paquet conserve le nom technique `uninstallpro` pour que dpkg reconnaisse la mise à jour. Le menu des applications affiche **PaqLift**. L’ancienne commande fonctionne toujours.
+PaqLift 6.3 met à jour PaqLift 6.2, PaqLift 6.1, PaqLift 6.0, PaqLift 5, PaqLift 4 et UninstallPro 3. Le paquet conserve le nom technique `uninstallpro` pour que dpkg reconnaisse la mise à jour. Le menu des applications affiche **PaqLift**. L’ancienne commande fonctionne toujours.
 
 ## Installation et mise à jour
 
-Depuis PaqLift 6.1, ouvrez **Mises à jour → Vérifier sur GitHub → Télécharger**. Confirmez dans l’installateur Ubuntu puis fermez et rouvrez PaqLift.
+Depuis PaqLift 6.1 ou 6.2, ouvrez **Mises à jour → Vérifier sur GitHub → Télécharger**. Confirmez dans l’installateur Ubuntu puis fermez et rouvrez PaqLift.
 
 Pour une installation par APT, fermez l’ancienne fenêtre. Ouvrez un terminal dans le dossier qui contient le fichier téléchargé et vérifiez le plan proposé par APT avant de confirmer.
 
 ~~~bash
-sudo apt install ./PaqLift_6.2.0_all.deb
+sudo apt install ./PaqLift_6.3.0_all.deb
 paqlift --installer-icone
 paqlift --version
 paqlift
 ~~~
 
-La version attendue est **6.2.0**. L’installation peut télécharger les dépendances Qt. Si le menu conserve l’ancien nom, déconnectez puis rouvrez votre session. Lancez l’interface avec votre compte habituel. Les modifications système nécessitent une session graphique avec un agent polkit.
+La version attendue est **6.3.0**. L’installation peut télécharger les dépendances Qt. Si le menu conserve l’ancien nom, déconnectez puis rouvrez votre session. Lancez l’interface avec votre compte habituel. Les modifications système nécessitent une session graphique avec un agent polkit.
 
 ### Trouver le lanceur
 
@@ -100,7 +100,15 @@ Le repérage s’appuie sur le nom d’un logiciel retiré et les dossiers direc
 
 **Démarrage** agit uniquement sur des lanceurs XDG de session. Pour un lanceur système, la désactivation crée une préférence personnelle réversible. Le changement s’applique à la connexion suivante. Les services système et certains composants sensibles sont exclus.
 
-**Mises à jour** vérifie la version de PaqLift dans l’index local. Le minuteur systemd est facultatif et désactivé par défaut. Il nécessite une source APT de confiance configurée sur votre machine et des index régulièrement actualisés. Il ne met à niveau que PaqLift. Depuis la 6.1, le bouton Vérifier sur GitHub permet aussi une recherche manuelle.
+**Mises à jour** permet de vérifier la version publiquement disponible sur GitHub. Le contrôle est manuel.
+
+1. Sélectionnez **Vérifier**. Le bouton **Installer** s’active si une version plus récente est proposée et si PaqLift est lancé normalement depuis le paquet installé.
+2. Lisez le numéro de version, cliquez sur **Installer** et validez l’autorisation système. PaqLift télécharge le paquet, vérifie le SHA-256, l’identité du paquet et la liste des changements. APT doit mettre à jour uniquement PaqLift.
+3. Laissez la fenêtre ouverte pendant les quatre étapes. PaqLift vérifie la version installée puis se relance automatiquement dans votre session. Si la relance échoue, fermez et rouvrez PaqLift.
+
+En cas d’annulation ou de problème de réseau, refaites une vérification. Si APT est occupé, attendez qu’il termine. Si une autre dépendance doit changer, installez le .deb avec APT après avoir examiné le plan. Le paquet et son empreinte proviennent tous deux du dépôt de PaqLift sur GitHub.
+
+**Afficher les options APT** ouvre le contrôle de l’index local et la gestion du minuteur quotidien. Le minuteur reste facultatif et utilise uniquement les sources APT configurées. Son activation demande une autorisation distincte.
 
 ## Accessibilité
 

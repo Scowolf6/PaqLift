@@ -20,6 +20,10 @@ if __name__ == "__main__":
                 raise ReadError("Le répertoire du cache APT n’est pas le répertoire standard.")
         action, stamp, args = sys.argv[1], sys.argv[2], sys.argv[3:]
         env = dict(ENV, DEBIAN_FRONTEND="noninteractive")
+        if action == "github-update":
+            from selfupdate import install
+            install(stamp, args)
+            sys.exit(0)
         if action in ("snap-remove", "snap-install"):
             from market import snap_command
             cmd = snap_command(action, stamp, args)
@@ -34,5 +38,5 @@ if __name__ == "__main__":
         else:
             cmd, env = checked_command(action, stamp, args)
         sys.exit(subprocess.call(cmd, env=env, stdin=subprocess.DEVNULL))
-    except (ReadError, OSError, subprocess.SubprocessError) as error:
+    except (ReadError, ValueError, OSError, subprocess.SubprocessError) as error:
         sys.exit(str(error))

@@ -2,17 +2,24 @@
 
 ## Pour les utilisateurs
 
-Le paquet téléchargeable fonctionne seul. Pour mettre à jour manuellement, téléchargez le nouveau .deb puis installez-le avec APT. Le champ `Package` doit rester `uninstallpro` et la version doit augmenter.
+Dans PaqLift 6.3 ou ultérieur, ouvrez **Mises à jour**, cliquez sur **Vérifier** et lisez le numéro de version proposé. Cliquez sur **Installer** pour accepter le téléchargement et l’installation. L’autorisation passe par polkit. PaqLift affiche la progression, contrôle la version avec dpkg et redémarre dans votre session.
 
-**Outils et stockage → Mises à jour** consulte les index APT locaux. Le minuteur facultatif `paqlift-update.timer` demande une autorisation d’administration lors de son activation. Il planifie un contrôle quotidien pour l’ordinateur. Pour le désactiver, rouvrez cette même page. La consultation manuelle et le minuteur se limitent au paquet `uninstallpro`. Tout plan qui prévoit d’autres modifications est écarté.
+Pour passer de la 6.1 ou de la 6.2 à la 6.3, utilisez **Vérifier sur GitHub → Télécharger** et confirmez dans l’installateur Ubuntu, ou exécutez `sudo apt install ./PaqLift_6.3.0_all.deb` dans le dossier du fichier. Fermez ensuite l’ancienne fenêtre et relancez PaqLift.
 
-Le minuteur n’ajoute aucune clé, n’active aucune source et ne lance aucune mise à niveau générale. L’actualisation des index est confiée à Ubuntu. Si aucune source APT ne publie PaqLift, l’indication « Aucune version plus récente dans l’index local » ne renseigne pas sur les fichiers proposés sur GitHub.
+## Fonctionnement du canal GitHub
 
-## Canal GitHub à partir de la version 6.1
+- La recherche manuelle consulte `distributions/latest.json` sur la branche `main` de `Scowolf6/PaqLift`. La fenêtre transmet les numéros de version et l’empreinte attendue au programme installé après le clic sur **Installer**.
+- Le programme vérifie la version installée et refuse les retours en arrière ou un paquet bloqué. Le processus de téléchargement abandonne ses privilèges pour le compte `_apt`, relit le manifeste et récupère le .deb depuis l’adresse HTTPS fixée par PaqLift. Une redirection ou un changement de version interrompt l’opération.
+- La vérification couvre l’empreinte SHA-256, le nom `uninstallpro`, la version et l’architecture `all`. APT simule la mise à niveau. Un contrôle avant dpkg vérifie de nouveau les actions et le contenu de l’archive. Le dossier temporaire est nettoyé à la fin du traitement.
+- Le dépôt GitHub fournit à la fois le paquet et l’empreinte. Le contrôle détecte une incohérence entre les deux. La confiance dépend du dépôt et de la connexion HTTPS. Pour une signature indépendante du canal de téléchargement, configurez un dépôt APT signé.
 
-Le bouton **Vérifier sur GitHub** consulte sur demande le fichier distributions/latest.json de la branche main. Publiez le numéro de version, le SHA-256 et le paquet correspondant dans le même commit. Le contrôle de l’empreinte détecte un fichier incohérent. Comme les deux fichiers ont la même origine, cela ne fournit pas la garantie indépendante d’une signature APT. Ubuntu prend en charge l’installation du fichier téléchargé.
+## Options APT
+
+**Afficher les options APT** consulte les index locaux. Le minuteur facultatif `paqlift-update.timer` est désactivé par défaut et vérifie ces index une fois par jour. Il n’effectue aucune recherche sur GitHub. Il ne modifie ni les sources ni les clés. L’actualisation des index reste confiée au système.
 
 ## Pour le mainteneur
+
+Conservez le nom Debian `uninstallpro` et augmentez la version dans `packaging/control` et `src/style.py`. Publiez le .deb, son empreinte et `distributions/latest.json` dans le même commit. Vérifiez le paquet de la branche stable et la mise à niveau depuis la version précédente.
 
 L’archive Git contient la préparation d’un dépôt APT plat. Aucun hôte, compte de publication ou secret n’est livré. Vous pouvez rester sur les téléchargements manuels.
 
@@ -26,7 +33,7 @@ Le troisième argument du script doit être un dossier inexistant. Remplacez le 
 ./construire-deb.sh
 /usr/bin/python3 tools/verifier.py
 gpg --list-secret-keys --fingerprint
-sh tools/depot-apt.sh dist/PaqLift_6.0.0_all.deb EMPREINTE_COMPLETE ../paqlift-apt-6.0.0
+sh tools/depot-apt.sh dist/PaqLift_6.3.0_all.deb EMPREINTE_COMPLETE ../paqlift-apt-6.3.0
 ```
 
 Le script vérifie le nom technique et l’architecture du paquet, prépare `Packages`, `Packages.gz` et `Release`, génère `InRelease`, exporte la clé publique `paqlift.gpg` puis vérifie la signature. En cas d’échec, laissez le dossier incomplet hors ligne. Déployez exclusivement les fichiers publics du dossier produit sur l’hébergement HTTPS que vous avez choisi. Publiez l’empreinte de la clé par un canal indépendant.

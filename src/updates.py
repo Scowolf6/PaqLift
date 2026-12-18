@@ -24,6 +24,10 @@ OPTIONS = ["--no-remove", "--only-upgrade", "--no-install-recommends",
 def check(runner=invoke):
     report = runner([APT, "-s", "-o", "APT::Get::Show-User-Simulation-Note=false",
                      *OPTIONS, "install", "--", TARGET])
+    return parse_plan(report)
+
+
+def parse_plan(report):
     ops = [s for s in report.splitlines() if s.startswith(("Remv ", "Purg ", "Inst ", "Conf "))]
     if not ops:
         return None

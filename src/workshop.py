@@ -17,13 +17,13 @@ import market
 import startup
 import transaction as tr
 import updates
-import releases
+from updateview import ReleaseCard
 import projects
 from chronology import date_text, ordering
 from catalogue import Catalogue, size, fold, ReadError
 from dialogs import Sheet, message
 from lang import t
-from style import icon, VERSION
+from style import icon
 from widgets import Worker, frame, layout, scroll, label, rule, button, FitLabel, NavButton
 
 
@@ -143,6 +143,7 @@ class Workshop(QDialog):
         self.win = win
         self.package_key = None
         self.local_package = None
+        self.restarting = False
         self.extra_dirs = set()
         self.colors = win.colors
         self.zoom = win.zoom
@@ -237,11 +238,11 @@ class Workshop(QDialog):
             btn.setAccessibleName(title)
 
     def reject(self):
-        if not self.job:
+        if not self.job and not self.restarting:
             super().reject()
 
     def closeEvent(self, event):
-        if self.job:
+        if self.job or self.restarting:
             event.ignore()
         else:
             super().closeEvent(event)
@@ -294,7 +295,7 @@ class Workshop(QDialog):
             self.info(str(error), "warning")
 
     def open_page(self, page):
-        if self.job or not 0 <= page < len(self.buttons):
+        if self.job or self.restarting or not 0 <= page < len(self.buttons):
             return
         self.page = page
         self.buttons[page].setChecked(True)
@@ -320,12 +321,7 @@ class Workshop(QDialog):
                 startup.Entry("Notes", Path("notes.desktop"), False, True, False, ""),
                 startup.Entry("Polkit", Path("polkit.desktop"), True, False, True, "")]
         if self.page == 6:
-            if demo:
-                return None, False, ""
-            try:
-                return updates.check(), updates.timer_state(), ""
-            except (OSError, ReadError, subprocess.SubprocessError) as exc:
-                return None, updates.timer_state(), str(exc)
+            return None  # Aucune requête réseau ou APT à l'ouverture.
         if self.page == 7:
             return None if demo else desktop.location()
         apps, notes = market.inventory(demo)
@@ -626,45 +622,64 @@ class Workshop(QDialog):
                  t("Ouvrir le dossier", "Open folder"), item.target):
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(item.target).parent)))
 
-    def updates(self, value):
-        plan, enabled, error = value
-        if error:
-            self.info(error, "warning")
-        self.info(t("Version installée", "Installed version")+"   ·   PaqLift "+VERSION, "strong")
-        self.info(t("PaqLift consulte l’index APT local. La mise à jour nécessite une nouvelle version fournie par une source APT de confiance configurée sur le PC.",
-                    "PaqLift checks the local APT index. Updates require a newer version from a trusted APT source configured on this computer."))
-        self.action(t("Vérifier sur GitHub", "Check GitHub"),
-                    lambda: self.run(lambda: releases.check(VERSION), self.release_offer, self.problem),
-                    not self.demo)
-        if plan:
-            self.info(plan[0]+"  →  "+plan[1], "mint")
-            self.action(t("Installer la mise à jour", "Install update"),
-                        lambda:self.run_admin("update", plan[2], t("Mettre à jour PaqLift", "Update PaqLift")), not self.locked, short_text=t("Installer", "Install"))
-        elif not error:
-            self.info(t("Aucune version plus récente dans l’index local.", "No newer version in the local index."), "tag")
-        self.body.addWidget(rule())
-        self.info(t("Mises à jour automatiques", "Automatic updates"), "heading")
-        self.info(t("Une fois par jour, le minuteur systemd vérifie les versions indexées par APT et accepte uniquement une mise à jour de PaqLift seul. Les autres plans sont laissés à votre gestionnaire de mises à jour.",
-                    "Once a day, a systemd timer checks indexed APT versions. It only accepts a plan that updates PaqLift alone. Other changes are left to your system updater."))
-        current = t("Activées", "Enabled") if enabled else t("Désactivées", "Disabled") if enabled is False else t("Indisponibles", "Unavailable")
-        self.info(current, "mint" if enabled else "tag")
-        text = t("Désactiver le minuteur", "Disable timer") if enabled else t("Activer le minuteur", "Enable timer")
-        action = "timer-off" if enabled else "timer-on"
-        self.action(text, lambda:self.run_admin(action, tr.digest([action, updates.TIMER]), text), not self.locked and enabled is not None, short_text=t("Désactiver", "Disable") if enabled else t("Activer", "Enable"))
+    def updates(self, _value):
+        self.release = ReleaseCard(self)
+        self.body.addWidget(self.release)
+        self.apt_toggle = button(t("Afficher les options APT", "Show APT options"),
+                                 lambda: None, "link")
+        self.apt_toggle.setCheckable(True)
+        self.apt_toggle.setEnabled(not self.demo)
+        self.body.addWidget(self.apt_toggle, 0, Qt.AlignLeft)
+        self.apt_panel = QWidget()
+        self.apt_panel.hide()
+        self.body.addWidget(self.apt_panel)
+        self.apt_toggle.toggled.connect(self.show_apt)
 
-    def release_offer(self, offer):
-        if not offer:
-            message(self, "GitHub", t("PaqLift est à jour.", "PaqLift is up to date."))
+    def show_apt(self, visible):
+        if self.demo or self.job:
             return
-        if ask(self, "PaqLift " + offer[0],
-               t("Télécharger depuis Scowolf6/PaqLift et ouvrir le paquet avec le bureau ? Confirmez l’installation dans l’installateur Ubuntu.",
-                 "Download from Scowolf6/PaqLift and open the package on your desktop? Confirm installation in the Ubuntu installer."),
-               t("Télécharger", "Download"), "SHA-256\n" + offer[1]):
-            self.run(lambda: releases.download(offer), self.open_package, self.problem)
+        name = (t("Masquer les options APT", "Hide APT options") if visible
+                else t("Afficher les options APT", "Show APT options"))
+        self.apt_toggle.setText(name)
+        self.apt_toggle.setAccessibleName(name)
+        if not visible or self.apt_panel.layout():
+            self.apt_panel.setVisible(visible)
+            return
 
-    def open_package(self, path):
-        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
-            message(self, "PaqLift", t("Ouvrez le paquet avec votre installateur.", "Open with your installer."), str(path))
+        def read():
+            try:
+                return updates.check(), updates.timer_state(), ""
+            except (OSError, ReadError, subprocess.SubprocessError) as exc:
+                return None, updates.timer_state(), str(exc)
+        self.run(read, self.show_apt_options)
+
+    def show_apt_options(self, value):
+        plan, enabled, error = value
+        panel = layout(self.apt_panel, spacing=10)
+        panel.addWidget(label(t("Dépôts APT de cet ordinateur", "This computer’s APT repositories"), "strong", wrap=True))
+        if error:
+            panel.addWidget(label(error[:350], "warning", wrap=True))
+        elif plan:
+            panel.addWidget(label(plan[0]+"  →  "+plan[1], "mint", wrap=True))
+            action = button(t("Installer via APT", "Install via APT"),
+                            lambda:self.run_admin("update", plan[2], t("Mettre à jour PaqLift", "Update PaqLift")))
+            action.setEnabled(not self.locked)
+            panel.addWidget(action, 0, Qt.AlignRight)
+        else:
+            panel.addWidget(label(t("Aucune version plus récente dans l’index APT local.",
+                                    "No newer version in the local APT index."), "muted", wrap=True))
+        panel.addWidget(rule())
+        panel.addWidget(label(t("Le minuteur vérifie uniquement les dépôts APT configurés. Il n’installe aucune version depuis GitHub.",
+                                "The timer only checks configured APT repositories. It never installs releases from GitHub."),
+                              "muted", wrap=True))
+        state = t("Activé", "Enabled") if enabled else t("Désactivé", "Disabled") if enabled is False else t("Indisponible", "Unavailable")
+        panel.addWidget(label(t("Minuteur", "Timer") + "   ·   " + state, "tag", wrap=True))
+        name = "timer-off" if enabled else "timer-on"
+        text = t("Désactiver le minuteur", "Disable timer") if enabled else t("Activer le minuteur", "Enable timer")
+        switch = button(text, lambda:self.run_admin(name, tr.digest([name, updates.TIMER]), text))
+        switch.setEnabled(not self.locked and enabled is not None)
+        panel.addWidget(switch, 0, Qt.AlignRight)
+        self.apt_panel.show()
 
     def run_admin(self, action, stamp, title):
         if self.locked:

@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 6.3.0 — 18 décembre 2026
+
+- Deux boutons pour vérifier puis installer les mises à jour GitHub dans PaqLift.
+- Téléchargement sous le compte système APT et vérification de la version, du contenu et des changements proposés avant dpkg.
+- Suivi de la progression puis relance automatique de PaqLift après confirmation par dpkg.
+- Options du dépôt APT et du minuteur regroupées dans un volet distinct.
+
 ## 6.2.0 — 18 décembre 2026
 
 - Recherche des applications du menu personnel avec Ctrl + K et dans Applications.
