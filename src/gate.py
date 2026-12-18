@@ -31,6 +31,31 @@ def check(stream, expected):
     return bool(rows) and digest(sorted(rows)) == expected
 
 
+def check_software(stream, expected):
+    """Une seule mise à niveau APT, architecture et versions confirmées."""
+    stream = actions(stream)
+    if stream is None:
+        return False
+    unpacked = None
+    configured = False
+    for line in stream:
+        fields = line.split()
+        if len(fields)!=9 or fields[2]!=fields[6]:
+            return False
+        name,old,arch,_,op,new,_,_,action = fields
+        if unpacked is None:
+            if (op!="<" or not action.startswith("/") or not action.endswith(".deb")
+                    or digest([name,old,arch,new])!=expected):
+                return False
+            unpacked = name,old,arch,new
+        elif (configured or action!="**CONFIGURE**" or (name,arch,new)!=(unpacked[0],unpacked[2],unpacked[3])
+              or (old,op) not in ((unpacked[1],"<"),(new,"="))):
+            return False
+        else:
+            configured = True
+    return unpacked is not None
+
+
 def check_upgrade(stream, previous, target, checksum):
     """Contrôler les actions finales sous verrou et l’archive transmise à dpkg."""
     import releases
@@ -65,7 +90,9 @@ def check_upgrade(stream, previous, target, checksum):
 
 
 if __name__ == "__main__":
-    if "PAQLIFT_UPGRADE" in os.environ:
+    if "PAQLIFT_SOFTWARE" in os.environ:
+        allowed = check_software(sys.stdin,os.environ["PAQLIFT_SOFTWARE"])
+    elif "PAQLIFT_UPGRADE" in os.environ:
         allowed = check_upgrade(sys.stdin, os.getenv("PAQLIFT_PREVIOUS", ""),
                                 os.getenv("PAQLIFT_TARGET", ""), os.getenv("PAQLIFT_UPGRADE"))
     else:

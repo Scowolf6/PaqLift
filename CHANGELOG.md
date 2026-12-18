@@ -1,5 +1,15 @@
 # Historique des versions
 
+## 7.0.0 — 18 décembre 2026
+
+- Recherche globale, sources, doublons possibles et inventaire des outils de développement locaux.
+- Grille, installations récentes, couleurs d’accent et actions de retrait accessibles sur portable.
+- Comparaison de listes JSON et réinstallation individuelle après confirmation.
+- Accès aux dossiers restants après un retrait et estimation du volume récupérable.
+- Mises à jour individuelles et avis facultatif de nouvelle version de PaqLift.
+
+[Notes et limites de la version 7](docs/release-7.0.0.md)
+
 ## 6.3.0 — 18 décembre 2026
 
 - Deux boutons pour vérifier puis installer les mises à jour GitHub dans PaqLift.

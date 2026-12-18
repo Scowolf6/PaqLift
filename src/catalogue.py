@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 
 if TYPE_CHECKING:
     from localapps import LocalSource
+    from sources import Source
 
 DPKG = "/usr/bin/dpkg-query"
 MARK = "/usr/bin/apt-mark"
@@ -80,7 +81,7 @@ class Package:
     orphan: bool = False
     installed: datetime | None = None
     estimated: bool = False
-    local: LocalSource | None = None
+    local: LocalSource | Source | None = None
 
     @property
     def name(self):
@@ -91,9 +92,17 @@ class Package:
         return self.key.partition(":")[0]
 
     @property
+    def channel(self):
+        return getattr(self.local, "kind", "local" if self.local else "apt")
+
+    @property
+    def origin(self):
+        return getattr(self.local, "provider", t("Locale", "Local") if self.local else "APT")
+
+    @property
     def flag(self):
         if self.local:
-            return t("Locale", "Local")
+            return self.origin
         if self.residual:
             return t("Configuration restante", "Residual configuration")
         if self.manual is None:
@@ -115,6 +124,17 @@ class Package:
     @property
     def reason(self):
         if self.local:
+            if self.channel in ("snap", "flatpak"):
+                if self.safeguard:
+                    return t("Composant protégé. Retrait indisponible.", "Protected component. Removal unavailable.")
+                return t("Vérifiez la source et la version avant de confirmer le retrait.",
+                         "Check the source and version before confirming removal.")
+            if self.channel in ("appimage","tool") and self.local.payload.kind in ("Local","AppImage"):
+                return t("Seul le fichier sélectionné pourra être mis à la corbeille après confirmation.",
+                         "Only the selected file can be moved to the trash after confirmation.")
+            if self.channel != "local":
+                return t("Inventaire en lecture seule. Utilisez le gestionnaire d’origine pour modifier cet élément.",
+                         "Read-only inventory. Use its original package manager to make changes.")
             if self.local.installation:
                 return t("Reçu d’installation trouvé. Examinez les fichiers avant le retrait. Votre profil sera conservé.",
                          "Install receipt found. Review files before removal. Your profile will be kept.")
@@ -153,6 +173,8 @@ class Catalogue:
     orphans_known: bool = True
     marks_known: bool = True
     local_apps: dict = field(default_factory=dict)
+    auxiliary: dict = field(default_factory=dict)
+    duplicates: set = field(default_factory=set)
 
     def __post_init__(self):
         self.alias = {}
@@ -172,14 +194,20 @@ class Catalogue:
     def resolve(self, name):
         return self.alias.get(name, name)
 
-    def filter(self, group, query="", sort=0):
+    def filter(self, group, query="", sort=0, source="all"):
         words = fold(query).split()
         rows = [p for p in self.entries.values() if p.matches(group)
                 and all(w in self.search[p.key] for w in words)]
         # L’onglet Applications et la recherche globale incluent le menu XDG.
         # Une clé locale ne doit jamais être résolue comme nom de paquet.
-        if group == 0 or (group == 1 and words):
+        if group == 0 or (group == 1 and (words or source not in ("all","apt"))):
             rows.extend(p for p in self.local_apps.values() if all(w in self.search[p.key] for w in words))
+        if (group == 1 and words) or (group in (0, 1) and source in ("python", "npm", "tool")):
+            rows.extend(p for p in self.auxiliary.values() if all(w in self.search[p.key] for w in words))
+        if source == "duplicates":
+            rows = [p for p in rows if p.key in self.duplicates]
+        elif source != "all":
+            rows = [p for p in rows if p.channel == source]
         if sort == 2:
             return sorted(rows, key=lambda p: p.key)
         rows.sort(key=lambda p: (fold(p.name), p.key), reverse=sort == 6)

@@ -90,7 +90,7 @@ class DashboardTests(unittest.TestCase):
         self.assertTrue(self.win.on_home)
         self.assertTrue(self.d.isVisible())
         self.assertEqual(self.win.theme, "sombre")
-        self.assertEqual([m.count for m in self.d.metrics], ["8", "15", "2"])
+        self.assertEqual([m.count for m in self.d.metrics], ["12", "15", "2"])
         self.win.theme_btn.click()
         self.assertEqual(self.prefs.value("theme"), "clair")
         self.assertTrue(self.win.on_home)
@@ -125,10 +125,13 @@ class DashboardTests(unittest.TestCase):
         self.assertTrue(self.win.on_home)
 
     def test_selected_application(self):
+        target = self.d.rows[1].item.key
         self.d.rows[1].click()
-        self.assertEqual(self.win.current().key, "inkscape")
+        self.assertEqual(self.win.current().key, target)
         self.assertFalse(self.win.model.marked)
         self.win.home()
+        if self.d.recent:
+            self.d.switch_order.click()
         self.d.view_all.click()
         self.assertEqual(self.win.sorter.currentIndex(), 1)
         self.assertEqual(self.win.current().key, "blender")

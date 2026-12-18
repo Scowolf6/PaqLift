@@ -5,7 +5,7 @@ from functools import lru_cache
 from PyQt5.QtCore import Qt, QRectF
 from PyQt5.QtGui import QColor, QIcon, QPainter, QPixmap, QFont
 
-VERSION = "6.3.0"
+VERSION = "7.0.0"
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 if not (ASSETS / "paqlift-128.png").is_file():
     ASSETS = Path("/usr/share/paqlift")
@@ -99,7 +99,23 @@ def app_pixmap(name, section, title, side):
     return image
 
 
-def palette(theme):
+def palette(theme, accent="mint"):
+    c = base_palette(theme)
+    if theme == "contraste" or accent not in ("iris","blue"):
+        return c
+    light = theme == "clair"
+    if accent == "iris":
+        ink, fill, hover = ("#6137ad" if light else "#c9b2ff"), "#6335b5", "#552f96"
+        tint, spark = ("#f0eafa", ink) if light else ("#302841","#e1d3ff")
+    else:
+        ink, fill, hover = ("#13549f" if light else "#95c7ff"), "#185ba9", "#164981"
+        tint, spark = ("#e5f0ff", ink) if light else ("#1d3149","#d1e8ff")
+    c.update(tint=tint, purple=ink, accent=ink, point=ink, spark=spark,
+             active=fill, activeover=hover, linefocus=ink)
+    return c
+
+
+def base_palette(theme):
     if theme == "contraste":
         return dict(bg="#000000", surface="#000000", text="#ffffff", quiet="#ffffff",
                     stroke="#b4b4b4", tint="#102c49", purple="#fff15b", hover="#153957",

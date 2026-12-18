@@ -5,7 +5,11 @@
 | Module | Responsabilité |
 | --- | --- |
 | `src/catalogue.py` | Lecture dpkg, marques APT, raccourcis du bureau, filtres, données fictives et simulation |
-| `src/dashboard.py` | Cartes interactives, classement par taille et occupation du disque |
+| `src/sources.py` | Regroupement par source, découverte locale et repérage des noms similaires |
+| `src/backup.py` | Liste JSON, validation des identifiants et comparaison avec l’inventaire |
+| `src/software.py` | Sélection d’une mise à jour et nouvelle vérification de la cible |
+| `src/notices.py` | Consultation facultative du manifeste au lancement, avec temporisation |
+| `src/dashboard.py` | Cartes interactives, classement par date ou taille et occupation du disque |
 | `src/metrics.py` | Mesures du disque et agrégation journalière de dpkg |
 | `src/graph.py` | Courbe vectorielle, graduations, survol et clavier |
 | `src/paqlift.py` | Fenêtre principale, actions, préférences et tâches d’arrière-plan |
@@ -40,6 +44,12 @@ Les simulations APT ne verrouillent pas la base des paquets. La comparaison supp
 - `startup.py` vérifie l’empreinte des lanceurs avant une écriture atomique dans les préférences XDG de la session.
 - `updates.py` vérifie le candidat APT, rejette tout plan concernant d’autres paquets et limite les actions systemd au minuteur fourni. L’activation est explicite. Le [guide de diffusion](mises-a-jour.md) décrit la source nécessaire.
 - `lang.py` sélectionne la langue au démarrage. Les sorties techniques des gestionnaires restent dans leur langue d’origine.
+
+## Gestion par source en version 7
+
+Les clés du catalogue multi-source restent distinctes des arguments de commande. Seules les entrées dpkg entrent dans les sélections APT. Les métadonnées Python, npm et XDG sont lues sans exécuter les logiciels. La comparaison des titres fournit un indice à examiner. Une liste JSON sert à proposer des réinstallations individuelles avec les mêmes contrôles que l’historique.
+
+Pour une mise à niveau APT individuelle, le processus administrateur relit dpkg, simule le plan, compare les opérations puis demande la version exacte. Le point de contrôle vérifie le paquet, l’architecture et les versions sous verrou. Snap vérifie la révision proposée. Flatpak vérifie la portée, le dépôt et le commit. En cas de format inconnu, la proposition peut être absente ou refusée.
 
 ## Affichage de la version 6
 

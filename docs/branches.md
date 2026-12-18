@@ -4,6 +4,14 @@
 
 La branche [`main`](https://github.com/Scowolf6/PaqLift/tree/main) contient la version stable et sa documentation. La branche [`develop`](https://github.com/Scowolf6/PaqLift/tree/develop) réunit les changements à vérifier avant la prochaine version.
 
+## Évolutions de PaqLift 7
+
+| Branche | Périmètre | Tests |
+| --- | --- | --- |
+| [feature/catalogue-unifie](https://github.com/Scowolf6/PaqLift/tree/feature/catalogue-unifie) | Recherche multi-source, doublons, grille et affichage adaptatif | [Sources](../tests/test_sources.py) et [interface](../tests/test_v7.py) |
+| [feature/sauvegarde-entretien](https://github.com/Scowolf6/PaqLift/tree/feature/sauvegarde-entretien) | Listes JSON, réinstallation et contrôle des dossiers | [Sauvegardes](../tests/test_backup.py) |
+| [feature/actualisation-logiciels](https://github.com/Scowolf6/PaqLift/tree/feature/actualisation-logiciels) | Mises à jour individuelles et avis de version | [Mises à jour](../tests/test_software.py) |
+
 ## Mise à jour intégrée depuis la 6.3
 
 La branche [`feature/mise-a-jour-integree`](https://github.com/Scowolf6/PaqLift/tree/feature/mise-a-jour-integree) réunit [les boutons et la progression](../src/updateview.py), [la vérification du paquet](../src/selfupdate.py), [les tests d’interface](../tests/test_updateview.py) et [les cas de refus](../tests/test_selfupdate.py).

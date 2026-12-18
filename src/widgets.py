@@ -214,12 +214,15 @@ class PackageDelegate(QStyledItemDelegate):
         self.win = win
 
     def sizeHint(self, option, idx):
+        if self.win.grid_showing:
+            return self.win.list.gridSize()
         return QSize(210, round(67*self.win.zoom))
 
     def editorEvent(self, ev, model, option, idx):
         keyboard = ev.type() == QEvent.KeyPress and ev.key() == Qt.Key_Space
         click = (ev.type() == QEvent.MouseButtonRelease and ev.button() == Qt.LeftButton
-                 and ev.pos().x() <= option.rect.x()+44*self.win.zoom)
+                 and ev.pos().x() <= option.rect.x()+44*self.win.zoom
+                 and (not self.win.grid_showing or ev.pos().y() <= option.rect.y()+40*self.win.zoom))
         if keyboard or click:
             return model.setData(idx, Qt.Unchecked if idx.data(Qt.CheckStateRole)
                                  else Qt.Checked, Qt.CheckStateRole)
@@ -234,6 +237,38 @@ class PackageDelegate(QStyledItemDelegate):
         painter.save()
         painter.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
         r = opt.rect
+        duplicate = p.key in self.win.data.duplicates
+        if self.win.grid_showing:
+            tile = r.adjusted(4,4,-4,-4)
+            focus = bool(opt.state & QStyle.State_HasFocus)
+            painter.setPen(QPen(QColor(color["linefocus" if focus else "purple" if sel else "stroke"]), 2 if focus else 1))
+            painter.setBrush(QColor(color["tint" if sel else "hover" if hot else "surface"]))
+            painter.drawRoundedRect(tile, 11, 11)
+            side = round(42*z)
+            pm = app_pixmap(p.icon, p.section, p.name, side)
+            fit = pm.size().scaled(side, side, Qt.KeepAspectRatio)
+            painter.drawPixmap(QRect(tile.center().x()-fit.width()//2, tile.top()+round(36*z)-fit.height()//2,
+                                     fit.width(), fit.height()), pm)
+            if not p.local:
+                check = QRect(tile.x()+round(9*z), tile.y()+round(9*z), round(16*z), round(16*z))
+                painter.setPen(QPen(QColor(color["active" if marked else "border"]), 1.4))
+                painter.setBrush(QColor(color["active" if marked else "surface"]))
+                painter.drawRoundedRect(check, 4, 4)
+                if marked:
+                    painter.drawPixmap(check, glyph("check", "#ffffff", check.width()))
+            value = date_text(p, short=True) if self.win.sorter.currentIndex() in (3,4) else size(p.kib)
+            meta = (t("Doublon ?", "Duplicate?") if duplicate else
+                    t("Protégé", "Protected") if p.safeguard else value)
+            for dy, px, ink, txt in [(63,14,"text",p.name), (87,11,"warn" if duplicate else "quiet",p.origin+" · "+meta)]:
+                f = QFont(opt.font)
+                f.setPixelSize(round(px*z))
+                f.setWeight(QFont.DemiBold if dy==63 else QFont.Normal)
+                painter.setFont(f)
+                painter.setPen(QColor(color[ink]))
+                box = QRect(tile.x()+6,tile.y()+round(dy*z),tile.width()-12, round(22*z))
+                painter.drawText(box,Qt.AlignCenter,QFontMetrics(f).elidedText(txt, Qt.ElideRight, box.width()))
+            painter.restore()
+            return
         painter.fillRect(r, QColor(color["tint" if sel else "hover" if hot else "surface"]))
         cy, left, right = r.center().y(), r.left(), r.right()
         if sel:
@@ -275,7 +310,11 @@ class PackageDelegate(QStyledItemDelegate):
         width = round(95*z) if r.width() >= 290*z else 0
         avail = right-x-width-round(18*z)
         if p.local:
-            meta = t("Application locale", "Local app") + ("  ·  " + p.version if p.version != "—" else "")
+            meta = p.origin + ("  ·  " + p.version if p.version != "—" else "")
+        else:
+            meta = "APT  ·  " + meta
+        if duplicate:
+            meta = t("Doublon ?  ·  ", "Duplicate?  ·  ") + meta
         if p.safeguard:
             meta = t("Protégé  ·  ", "Protected  ·  ") + meta
         if self.win.sorter.currentIndex() in (3, 4):
