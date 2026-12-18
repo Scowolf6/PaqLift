@@ -101,13 +101,24 @@ def installed():
             and all(os.access(p, os.X_OK) for p in (HELPER, GATE)))
 
 
-def apply(action, signature, keys, *, read_only):
+def apply(action, signature, keys, *, read_only, progress=None):
     if read_only or not installed():
         raise ReadError(t("Les modifications exigent la version installée et une session polkit.", "Changes require the installed version and a polkit session."))
     # Ne jamais arrêter dpkg avec un délai d'expiration.
-    result = subprocess.run([PKEXEC, "--disable-internal-agent", HELPER, action, signature, *keys],
-                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True, encoding="utf-8", errors="replace")
+    cmd = [PKEXEC, "--disable-internal-agent", HELPER, action, signature, *keys]
+    options = dict(stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                   text=True, encoding="utf-8", errors="replace")
+    if progress is None:
+        result = subprocess.run(cmd, **options)
+    else:
+        output = ""
+        with subprocess.Popen(cmd, **options) as proc:
+            for line in proc.stdout:
+                if line.startswith("PAQLIFT_STAGE "):
+                    progress(line.split(" ", 1)[1].strip())
+                else:
+                    output = (output + line)[-4096:]
+        result = subprocess.CompletedProcess(cmd, proc.returncode, output)
     if result.returncode == 126:
         raise ReadError(t("Authentification annulée.", "Authentication cancelled."))
     if result.returncode == 127:
