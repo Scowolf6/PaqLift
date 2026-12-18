@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PyQt5.QtCore import Qt, QSize, QUrl, QRectF
 from PyQt5.QtGui import QColor, QFont, QPainter, QPen, QDesktopServices
-from PyQt5.QtWidgets import (QDialog, QComboBox, QTreeWidget, QTreeWidgetItem, QHeaderView,
+from PyQt5.QtWidgets import (QDialog, QFileDialog, QComboBox, QTreeWidget, QTreeWidgetItem, QHeaderView,
                              QWidget, QCheckBox, QLineEdit, QPlainTextEdit, QButtonGroup,
                              QAbstractItemView, QProgressBar)
 
@@ -17,6 +17,8 @@ import market
 import startup
 import transaction as tr
 import updates
+import releases
+import projects
 from catalogue import Catalogue, size, fold, ReadError
 from dialogs import Sheet, message
 from lang import t
@@ -32,7 +34,8 @@ def pages():
             (t("Peu utilisés", "Rarely used"), "eye"),
             (t("Démarrage", "Startup"), "layers"),
             (t("Mises à jour", "Updates"), "export"),
-            (t("Icône du bureau", "Desktop icon"), "grid")]
+            (t("Icône du bureau", "Desktop icon"), "grid"),
+            (t("Projets locaux", "Local projects"), "box")]
 
 
 class Ring(QWidget):
@@ -133,6 +136,8 @@ class Workshop(QDialog):
     def __init__(self, win, page=0):
         super().__init__(win)
         self.win = win
+        self.package_key = None
+        self.extra_dirs = set()
         self.colors = win.colors
         self.zoom = win.zoom
         self.locked = win.locked
@@ -297,6 +302,10 @@ class Workshop(QDialog):
 
     def obtain(self):
         demo = self.demo
+        if self.page == 8:
+            if demo:
+                return [projects.Project("Atelier", "APT", "atelier-rendu")]
+            return projects.inventory(self.data, extra=self.extra_dirs)
         if self.page == 2:
             return stats.history(demo)
         if self.page == 5:
@@ -335,7 +344,7 @@ class Workshop(QDialog):
     def render(self, data):
         self.reset()
         names = (self.storage, self.apps, self.history, self.residues, self.usage,
-               self.startup, self.updates, self.shortcut)
+               self.startup, self.updates, self.shortcut, self.projects)
         names[self.page](data)
         self.reflow()
 
@@ -515,6 +524,82 @@ class Workshop(QDialog):
             except (OSError, ReadError, ValueError) as exc:
                 self.problem(str(exc))
 
+    def projects(self, items):
+        self.info(t("Installation par script ou make install ? Choisissez le dossier source pour repérer la procédure de désinstallation.",
+                    "Installed via script or make install? Inspect the source folder for uninstall instructions."))
+        self.action(t("Identifier un fichier .deb", "Identify a .deb"), self.choose_deb, not self.demo)
+        self.action(t("Examiner un dossier", "Inspect a folder"), self.choose_folder, not self.demo)
+        self.action(t("Désinstaller depuis les sources", "Uninstall from sources"),
+                    self.choose_uninstaller, not self.locked, short_text=t("Désinstaller…", "Uninstall…"))
+        if self.rows([t("Nom", "Name"), "Type", t("Paquet ou chemin", "Package or path")],
+                     [((a.title, a.kind, a.target), a) for a in items], height=165):
+            self.action(t("Examiner la sélection", "Review selection"), self.inspect_project)
+
+    def choose_uninstaller(self):
+        if self.locked:
+            return
+        path, _ = QFileDialog.getOpenFileName(self, t("Choisir le fichier du projet", "Select project file"),
+                                               "", "Makefile / uninstall.sh (Makefile uninstall.sh)")
+        if path:
+            self.run(lambda: projects.prepare_uninstall(path), self.confirm_uninstall, self.problem)
+
+    def confirm_uninstall(self, plan):
+        path, _, content, command = plan
+        details = str(path) + "\n" + " ".join(command) + "\n\n" + content
+        if ask(self, t("Désinstallation du projet", "Project uninstall"),
+               t("Exécute le code du projet avec vos droits. Il peut supprimer des données ou appeler d’autres fichiers. Continuez uniquement si vous connaissez et vérifiez ces sources. Le résultat dépend du projet.",
+                 "Runs project code as you. It may delete data or call other files. Only proceed with trusted, reviewed sources. Results depend on the project."),
+               t("Exécuter", "Run"), details, True):
+            self.run(lambda: projects.uninstall(plan), self.uninstall_done, self.problem)
+
+    def uninstall_done(self, output):
+        self.changed = True
+        message(self, "PaqLift", t("La commande s’est terminée sans erreur. Vérifiez les fichiers restants.",
+                                   "The command exited successfully. Check remaining files."), output)
+        self.open_page(8)
+
+    def choose_folder(self):
+        folder = QFileDialog.getExistingDirectory(self, t("Dossier des applications", "Application folder"))
+        if folder:
+            self.extra_dirs.add(Path(folder))
+            self.open_page(8)
+
+    def choose_deb(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Debian", "", "Debian (*.deb)")
+        if path:
+            self.run(lambda: projects.identify(path, self.data), self.go_package, self.problem)
+
+    def go_package(self, key):
+        self.package_key = key
+        self.accept()
+
+    def inspect_project(self):
+        item = self.table.chosen()
+        if not item:
+            return
+        if item.kind == "APT":
+            self.go_package(item.target)
+        elif item.kind in ("Local", "Link", "AppImage") and not self.locked:
+            if ask(self, item.kind, t("Mettre uniquement ce fichier à la corbeille ? Pour un lien, sa cible est conservée. Les autres fichiers restent sur le disque.",
+                                       "Move this file to trash? Data and shortcuts remain on disk."),
+                   t("Mettre à la corbeille", "Move to trash"), item.target, True):
+                self.run(lambda: projects.trash(item), lambda _: self.open_page(8), self.problem)
+        elif item.kind == "Projet":
+            root = Path(item.target)
+            hints = projects.instructions(root)
+            details = "\n".join([item.target, *hints])
+            if ask(self, item.title,
+                   t("Vérifiez ces pistes dans les sources d’origine avant toute exécution. Un manifeste CMake liste les fichiers installés.",
+                     "Check these hints against the original sources before running anything. A CMake manifest lists installed files.")
+                   if hints else t("Aucune procédure reconnue. Consultez le README ou sélectionnez le dossier de compilation.",
+                                   "No known procedure found. Check the README or select the build folder."),
+                   t("Ouvrir le dossier", "Open folder"), details):
+                QDesktopServices.openUrl(QUrl.fromLocalFile(str(root)))
+        elif ask(self, item.kind, t("Vérifiez la méthode d’installation du projet. Aucun fichier ne sera effacé.",
+                                    "Check how the project was installed. No files will be deleted."),
+                 t("Ouvrir le dossier", "Open folder"), item.target):
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(item.target).parent)))
+
     def updates(self, value):
         plan, enabled, error = value
         if error:
@@ -522,6 +607,9 @@ class Workshop(QDialog):
         self.info(t("Version installée", "Installed version")+"   ·   PaqLift "+VERSION, "strong")
         self.info(t("PaqLift consulte l’index APT local. La mise à jour nécessite une nouvelle version fournie par une source APT de confiance configurée sur le PC.",
                     "PaqLift checks the local APT index. Updates require a newer version from a trusted APT source configured on this computer."))
+        self.action(t("Vérifier sur GitHub", "Check GitHub"),
+                    lambda: self.run(lambda: releases.check(VERSION), self.release_offer, self.problem),
+                    not self.demo)
         if plan:
             self.info(plan[0]+"  →  "+plan[1], "mint")
             self.action(t("Installer la mise à jour", "Install update"),
@@ -537,6 +625,20 @@ class Workshop(QDialog):
         text = t("Désactiver le minuteur", "Disable timer") if enabled else t("Activer le minuteur", "Enable timer")
         action = "timer-off" if enabled else "timer-on"
         self.action(text, lambda:self.run_admin(action, tr.digest([action, updates.TIMER]), text), not self.locked and enabled is not None, short_text=t("Désactiver", "Disable") if enabled else t("Activer", "Enable"))
+
+    def release_offer(self, offer):
+        if not offer:
+            message(self, "GitHub", t("PaqLift est à jour.", "PaqLift is up to date."))
+            return
+        if ask(self, "PaqLift " + offer[0],
+               t("Télécharger depuis Scowolf6/PaqLift et ouvrir le paquet avec le bureau ? Confirmez l’installation dans l’installateur Ubuntu.",
+                 "Download from Scowolf6/PaqLift and open the package on your desktop? Confirm installation in the Ubuntu installer."),
+               t("Télécharger", "Download"), "SHA-256\n" + offer[1]):
+            self.run(lambda: releases.download(offer), self.open_package, self.problem)
+
+    def open_package(self, path):
+        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+            message(self, "PaqLift", t("Ouvrez le paquet avec votre installateur.", "Open with your installer."), str(path))
 
     def run_admin(self, action, stamp, title):
         if self.locked:

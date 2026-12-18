@@ -8,6 +8,10 @@ Le paquet téléchargeable fonctionne seul. Pour mettre à jour manuellement, t�
 
 Le minuteur n’ajoute aucune clé, n’active aucune source et ne lance aucune mise à niveau générale. L’actualisation des index est confiée à Ubuntu. Si aucune source APT ne publie PaqLift, l’indication « Aucune version plus récente dans l’index local » ne renseigne pas sur les fichiers proposés sur GitHub.
 
+## Canal GitHub à partir de la version 6.1
+
+Le bouton **Vérifier sur GitHub** consulte sur demande le fichier distributions/latest.json de la branche main. Publiez le numéro de version, le SHA-256 et le paquet correspondant dans le même commit. Le contrôle de l’empreinte détecte un fichier incohérent. Comme les deux fichiers ont la même origine, cela ne fournit pas la garantie indépendante d’une signature APT. Ubuntu prend en charge l’installation du fichier téléchargé.
+
 ## Pour le mainteneur
 
 L’archive Git contient la préparation d’un dépôt APT plat. Aucun hôte, compte de publication ou secret n’est livré. Vous pouvez rester sur les téléchargements manuels.
