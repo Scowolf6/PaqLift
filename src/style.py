@@ -71,7 +71,8 @@ def icon(name, color, size=20):
 @lru_cache(maxsize=360)
 def app_pixmap(name, section, title, side):
     if name:
-        if name.startswith(("/usr/share/", "/opt/", "/usr/local/share/")):
+        if (name.startswith(("/usr/share/", "/opt/", "/usr/local/share/"))
+                or (section == "local" and name.startswith("/"))):
             image = QIcon(name)
         elif "/" not in name:
             image = QIcon.fromTheme(name)

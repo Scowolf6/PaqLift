@@ -24,17 +24,18 @@ import desktop
 import lang
 import insights
 import metrics
+import receipts
 from dashboard import Dashboard
 from lang import t
 from chronology import date_text
 from catalogue import GROUPS, demo_catalogue, simulate, size
-from dialogs import Options, Sheet, Review, message, clean_dialog, help_dialog, write_csv
+from dialogs import local_review, Options, Sheet, Review, message, clean_dialog, help_dialog, write_csv
 from widgets import (Worker, layout, label, button, scroll, frame, rule, NavButton, FitLabel,
                      PackageDelegate, PackageModel)
 from style import VERSION, LOGO, palette, css, icon, app_pixmap
 
 EXPLANATION = (
-    "Paquets qui fournissent un raccourci dans le menu des applications.",
+    "Applications APT et lanceurs personnels. Le signe ≈ indique une date estimée.",
     "Ensemble des paquets installés, y compris les dépendances.",
     "Paquets qui occupent au moins 50 Mio chacun.",
     "Paquets marqués comme manuels par APT, y compris certains logiciels préinstallés.",
@@ -71,6 +72,7 @@ class Details(QFrame):
         box.addSpacing(4)
         box.addWidget(rule())
         self.fields = []
+        self.local_item = None
         for key in (t("Paquet", "Package"), "Version", "Architecture", t("Taille installée", "Installed size"),
                     t("Installation", "Installed")):
             row = layout(None, True, spacing=8)
@@ -112,6 +114,9 @@ class Details(QFrame):
 
     def set_caption(self):
         text = t("Simuler la purge", "Preview purge") if self.purge.isChecked() else t("Simuler le retrait", "Preview removal")
+        if self.local_item:
+            text = (t("Examiner le retrait", "Review removal") if self.local_item.installation
+                    else t("Voir le lanceur", "View launcher"))
         self.preview.setText("  " + text)
         self.preview.setAccessibleName(text)
 
@@ -128,7 +133,10 @@ class Details(QFrame):
         p, n = members[0], len(members)
         z = self.win.zoom
         many = n > 1
+        self.local_item = p.local if not many else None
         self.kind.setText(t("SÉLECTION", "SELECTION") if many else t("FICHE DU PAQUET", "PACKAGE DETAILS"))
+        if self.local_item:
+            self.kind.setText(t("APPLICATION LOCALE", "LOCAL APP"))
         self.flag.setText(t(f"{n} paquets", f"{n} packages") if many else (t("Protégé", "Protected") if p.safeguard else
                          t("Résidu", "Residual") if p.residual else p.flag))
         self.flag.setToolTip(p.reason if not many else t("Paquets cochés", "Checked packages"))
@@ -143,6 +151,12 @@ class Details(QFrame):
         self.picked.setVisible(bool(self.win.model.marked))
         total = sum(x.kib for x in members) if all(x.kib is not None for x in members) else None
         values = [p.key, p.version, p.arch, size(total), date_text(p)]
+        self.fields[0][1].setText(t("Source", "Source") if self.local_item else t("Paquet", "Package"))
+        self.fields[2][1].setText(t("Dossier", "Folder") if self.local_item else "Architecture")
+        if self.local_item:
+            values[0] = (t("Reçu local", "Local receipt") if self.local_item.installation
+                         else t("Lanceur personnel", "User launcher"))
+            values[2] = str(self.local_item.folder)
         for i, (_, k, v) in enumerate(self.fields):
             v.set_value(values[i])
             v.setVisible(not many or i == 3)
@@ -151,7 +165,7 @@ class Details(QFrame):
             t("Date estimée du fichier local", "Estimated from local file") if p.estimated else
             t("Dernière installation dans les journaux dpkg", "Last install in dpkg logs")))
         full = self.win.full_kib
-        self.share.setVisible(bool(full and total is not None))
+        self.share.setVisible(bool(full and total is not None and not self.local_item))
         if full and total is not None:
             points = round(total*1000/full)
             portion = (f"{points/10:.1f}".replace(".", t(",", ".")) if points or not total else t("< 0,1", "< 0.1")) + " %"
@@ -168,7 +182,8 @@ class Details(QFrame):
         self.reason.setText((t("La sélection contient un composant protégé. Son retrait sera bloqué.", "The selection includes a protected component. Removal will be blocked.")
                              if protected else t("La simulation inclut toutes les cases cochées, "
                              "même celles masquées par le filtre.", "The preview includes all checked packages, even those hidden by the filter.")) if many else p.reason)
-        self.purge.setEnabled(not p.residual)
+        self.purge.setVisible(not self.local_item)
+        self.purge.setEnabled(not p.residual and not self.local_item)
         if p.residual:
             self.purge.setChecked(True)
         self.set_caption()
@@ -198,6 +213,7 @@ class Window(QMainWindow):
         self.collapsed = False
         self.full_kib = 0
         self.colors = palette(self.theme)
+        self.has_local = False
         self.model = PackageModel()
         self.nav = {}
         self.setMinimumSize(420, 340)
@@ -229,8 +245,8 @@ class Window(QMainWindow):
         self.quick = NavButton(t("Rechercher…", "Search…"), "search", self, self.search_all, False)
         self.quick.setProperty("role", "find")
         self.quick.set_count("Ctrl K")
-        self.quick.setToolTip(t("Rechercher dans tous les paquets APT (Ctrl + K)",
-                                "Search all APT packages (Ctrl + K)"))
+        self.quick.setToolTip(t("Rechercher un paquet ou une application locale (Ctrl + K)",
+                                "Search packages and local apps (Ctrl + K)"))
         rail.addWidget(self.quick)
         self.nav_group = QButtonGroup(self)
         self.tools_nav = []
@@ -292,7 +308,7 @@ class Window(QMainWindow):
         head.addWidget(self.menu)
         self.title = FitLabel(t("Tableau de bord", "Dashboard") if self.on_home else "Applications", "big")
         head.addWidget(self.title, 1)
-        self.mode = label(t("Démonstration", "Demo") if self.demo else t("Lecture seule", "Read only") if self.readonly else t("APT local", "Local APT"), "demo")
+        self.mode = label(t("Démonstration", "Demo") if self.demo else t("Lecture seule", "Read only") if self.readonly else t("Session locale", "Local session"), "demo")
         head.addWidget(self.mode, 0, Qt.AlignVCenter)
         self.search_btn = button("", self.search_all, "plain", t("Rechercher (Ctrl + K)", "Search (Ctrl + K)"))
         head.addWidget(self.search_btn)
@@ -406,7 +422,7 @@ class Window(QMainWindow):
         self.debounce.timeout.connect(self.filter_rows)
         self.search.textChanged.connect(lambda: self.debounce.start(115))
         self.sorter.currentIndexChanged.connect(self.change_order)
-        self.list.selectionModel().currentChanged.connect(self.selected)
+        self.list.selectionModel().currentChanged.connect(self.selection_change)
         self.list.doubleClicked.connect(lambda _idx:self.details_dialog())
         self.model.changed.connect(self.selected)
         self.adjust_controls()
@@ -623,7 +639,9 @@ class Window(QMainWindow):
         from workshop import Workshop
         dialog = Workshop(self, page)
         dialog.exec_()
-        if dialog.package_key and self.data and dialog.package_key in self.data.entries:
+        if dialog.local_package:
+            self.inspect_local(dialog.local_package)
+        elif dialog.package_key and self.data and dialog.package_key in self.data.entries:
             self.activate_group(1)
             self.search.setText(dialog.package_key)
             self.filter_rows()
@@ -682,9 +700,14 @@ class Window(QMainWindow):
         self.detail.purge.setChecked(group == 7)
         self.panel.verticalScrollBar().setValue(0)
         self.sorter.blockSignals(True)
-        self.sorter.setCurrentIndex(1 if group == 2 else 0)
+        order = 1 if group == 2 else 0
+        if group in (0, 1):
+            saved = self.settings.value(f"sort/{group}", 0, type=int)
+            if 0 <= saved < self.sorter.count():
+                order = saved
+        self.sorter.setCurrentIndex(order)
         self.sorter.blockSignals(False)
-        self.filter_rows()
+        self.filter_rows(first=True)
         self.adapt()
         if not self.reduced and self.isVisible():
             if self.anim is not None:
@@ -715,11 +738,12 @@ class Window(QMainWindow):
         self.dashboard.refresh(data, result or metrics.snapshot(demo=data.demo))
         self.demo = data.demo
         self.locked = self.demo or self.readonly
-        self.mode.setText(t("Démonstration", "Demo") if self.demo else t("Lecture seule", "Read only") if self.locked else t("APT local", "Local APT"))
+        self.mode.setText(t("Démonstration", "Demo") if self.demo else t("Lecture seule", "Read only") if self.locked else t("Session locale", "Local session"))
         self.setWindowTitle("PaqLift" + (t(" — Démonstration", " — Demo") if self.demo else t(" — Lecture seule", " — Read only") if self.locked else ""))
         values = list(data.entries.values())
         self.full_kib = sum(p.kib or 0 for p in values if not p.residual)
         counts = {i:sum(p.matches(i) for p in values) for i in self.nav}
+        counts[0] += len(data.local_apps)
         for i, count in counts.items():
             self.nav[i].set_count("?" if i == 6 and not data.orphans_known else count)
         self.warning.setVisible(bool(data.warnings))
@@ -746,7 +770,9 @@ class Window(QMainWindow):
             self.sorter.setCurrentIndex(choice.data())
         menu.deleteLater()
 
-    def change_order(self, _index):
+    def change_order(self, index):
+        if self.group in (0, 1) and index >= 0:
+            self.settings.setValue(f"sort/{self.group}", index)
         self.filter_rows(first=True)
 
     def filter_rows(self, first=False):
@@ -762,8 +788,12 @@ class Window(QMainWindow):
             rows = self.data.filter(1, self.search.text(), self.sorter.currentIndex())
             self.context.setText(t("Résultats élargis à tous les paquets APT. Vérifiez le nom avant de continuer.",
                                    "Results expanded to all APT packages. Check the name before continuing."))
-        elif self.group == 0:
-            self.context.setText(lang.caption(EXPLANATION[0]))
+        elif self.group == 1 and any(row.local for row in rows):
+            self.context.setText(t("La recherche inclut les applications locales. Les coches concernent uniquement APT.",
+                                   "Search includes local apps. Checkboxes apply only to APT."))
+        elif self.group in (0, 1):
+            self.context.setText(lang.caption(EXPLANATION[self.group]))
+        self.has_local = any(p.local for p in rows)
         self.model.load(rows)
         self.stack.setCurrentIndex(0 if rows else 1)
         if rows:
@@ -810,8 +840,17 @@ class Window(QMainWindow):
         if self.width()/self.zoom < 310:
             self.all.setText(t("Décocher", "Uncheck") if self.model.marked else t("Cocher", "Check"))
         else:
-            self.all.setText(t("Tout décocher", "Uncheck all") if self.model.marked else t("Tout cocher", "Check all"))
+            self.all.setText(t("Tout décocher", "Uncheck all") if self.model.marked else
+                             t("Cocher les paquets APT", "Check APT packages") if self.has_local else t("Tout cocher", "Check all"))
         self.all.setAccessibleName(self.all.text())
+
+    def selection_change(self):
+        # Ne jamais conserver une sélection APT derrière une action locale.
+        current = self.current()
+        if current and current.local and self.model.marked:
+            self.model.mark_all(True)
+        else:
+            self.selected()
 
     def selected(self):
         if not hasattr(self, "panel"):
@@ -821,10 +860,13 @@ class Window(QMainWindow):
         if self.data:
             total = sum(p.kib or 0 for p in self.model.rows)
             extra = "   ·   " + size(total) if count and all(p.kib is not None for p in self.model.rows) else ""
-            noun = "application" if self.group == 0 else t("paquet", "package")
+            noun = (t("résultat", "result") if self.has_local and self.group != 0
+                    else "application" if self.group == 0 else t("paquet", "package"))
             self.counter.set_value(f"{count} {noun}" + ("s" if count != 1 else "") + extra)
         picked = t("1 paquet coché", "1 package checked") if n == 1 else t(f"{n} paquets cochés", f"{n} packages checked")
-        self.foot_text.set_value(picked if n else t("Espace pour cocher   ·   Entrée pour les détails", "Space to check   ·   Enter for details"))
+        current = self.current()
+        self.foot_text.set_value(picked if n else t("Entrée pour les détails", "Enter for details")
+                                 if current and current.local else t("Espace pour cocher   ·   Entrée pour les détails", "Space to check   ·   Enter for details"))
         self.unmark.setVisible(bool(n))
         self.check_caption()
         self.more.setText(t("Sélection", "Selection") if n else t("Détails", "Details"))
@@ -892,7 +934,9 @@ class Window(QMainWindow):
             self.dashboard.setEnabled(False)
             self.home_button.setEnabled(False)
         self.export_btn.setEnabled(idle and bool(self.model.rows))
-        self.all.setEnabled(idle and bool(self.model.rows or self.model.marked))
+        checkable = bool(self.model.marked or any(not p.local for p in self.model.rows))
+        self.all.setVisible(checkable or not self.has_local)
+        self.all.setEnabled(idle and checkable)
         if idle:
             self.selected()
 
@@ -962,10 +1006,46 @@ class Window(QMainWindow):
             self.filter_rows()
         if self.job or not self.targets():
             return
-        data, keys = self.data, [p.key for p in self.targets()]
+        members = self.targets()
+        if any(p.local for p in members):
+            if len(members) == 1:
+                self.inspect_local(members[0])
+            return
+        data, keys = self.data, [p.key for p in members]
         purge = purge or self.group == 7
         self.run(t("Simulation des changements…", "Simulating changes…"), partial(simulate, data, keys, purge),
                  lambda plan:self.review(data, plan, purge))
+
+    def inspect_local(self, item):
+        if self.job or not item.local:
+            return
+        app = item.local.installation
+        if not app:
+            message(self, item.name, t("Lanceur personnel sans reçu compatible. Utilisez Projets locaux pour examiner les sources. Aucun retrait automatique.",
+                                       "Personal launcher without a compatible receipt. Inspect the sources under Local projects. No automatic removal."),
+                    str(item.local.launcher))
+            return
+
+        def completed(empty):
+            info = t("CyberBot a été retiré. Le profil est conservé.",
+                     "CyberBot was removed. Your profile was kept.")
+            if not empty:
+                info += t(" Le dossier contient encore des fichiers.", " Some files remain in the folder.")
+            message(self, "CyberBot", info, "" if empty else str(app.folder))
+            self.reload()
+
+        def interrupted(error):
+            message(self, "CyberBot", t("Retrait interrompu. Vérifiez les fichiers restants.",
+                                        "Removal stopped. Check remaining files."), error)
+            self.reload()
+
+        def confirm(plan):
+            if local_review(self, plan, self.locked) and not self.locked and not self.demo:
+                self.run(t("Retrait de CyberBot…", "Removing CyberBot…"),
+                         partial(receipts.remove, plan), completed, interrupted)
+
+        self.run(t("Vérification du reçu et des fichiers…", "Checking receipt and files…"),
+                 partial(receipts.preview, app), confirm)
 
     def review(self, data, plan, purge):
         dialog = Review(self, data, plan, purge, self.locked)

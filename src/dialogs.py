@@ -187,18 +187,18 @@ def help_dialog(win):
           "un retrait groupé. La liste des paquets concernés apparaît avant l’authentification.", "Select a row to view its details. Check several rows to simulate a batch removal. The full list appears before authentication."))
     d.add(t("Raccourcis", "Shortcuts"), "strong")
     for keys, action in (("Alt + 0", t("Tableau de bord", "Dashboard")),
-                         ("Ctrl + K", t("Chercher dans tous les paquets APT", "Search all APT packages")),
+                         ("Ctrl + K", t("Chercher des paquets et applications locales", "Search packages and local apps")),
                          (t("Flèches ← →", "Left / Right"), t("Parcourir la courbe d’activité", "Explore activity by day")),
                          ("Ctrl + T", t("Outils et stockage", "Tools and storage")), ("Ctrl + F", t("Rechercher", "Search")), (t("Flèches et Espace", "Arrows and Space"), t("Parcourir et cocher", "Browse and check")),
-                         (t("Entrée", "Enter"), t("Afficher la fiche", "Show details")), ("Ctrl + A", t("Cocher les résultats", "Check results")),
+                         (t("Entrée", "Enter"), t("Afficher la fiche", "Show details")), ("Ctrl + A", t("Cocher les paquets APT", "Check APT packages")),
                          (t("Échap", "Escape"), t("Effacer la recherche ou les coches", "Clear search or selection")),
                          (t("Ctrl + Entrée", "Ctrl + Enter"), t("Simuler la sélection", "Preview selection")), ("Ctrl + E", t("Exporter la liste", "Export list")),
                          ("F5", t("Actualiser", "Refresh")), ("Ctrl + ,", t("Préférences", "Preferences")), ("F1", t("Ouvrir l’aide", "Open help"))):
         d.add(keys + "     ·     " + action)
     d.body.addWidget(rule())
     d.add(t("Périmètre", "Scope"), "strong")
-    d.add(t("Le tableau de bord utilise les journaux dpkg locaux. Ctrl + T ouvre Snap, Flatpak, le stockage, l’historique, les indices d’usage, le démarrage et les mises à jour. AppImage reste hors périmètre.",
-            "The dashboard uses local dpkg logs. Ctrl + T opens Snap, Flatpak, storage, history, activity, startup and updates. AppImage is outside the scope."))
+    d.add(t("Le tableau de bord utilise les journaux dpkg locaux. Ctrl + T ouvre Snap, Flatpak, le stockage, l’historique, les indices d’usage, le démarrage et les mises à jour. Projets locaux comprend les AppImage.",
+            "The dashboard uses local dpkg logs. Ctrl + T opens Snap, Flatpak, storage, history, activity, startup and updates. Local projects includes AppImages."))
     d.add(t("Une marque « Manuel » ne prouve pas que vous avez personnellement installé "
           "le paquet. Un paquet préinstallé peut aussi porter cette marque.", "A manual mark does not mean you installed the package yourself. Preinstalled packages can also carry this mark."))
     d.add(t("Avant un retrait, lisez les effets annexes et sauvegardez vos données. "
@@ -220,3 +220,43 @@ def clean_dialog(win, state):
     if state.count and not win.locked:
         d.foot.addWidget(button(t("Vider le cache", "Clear cache"), d.accept, "destructive"))
     return d.exec_() == QDialog.Accepted and not win.locked and state.count > 0
+
+
+def local_review(parent, plan, locked):
+    """Aperçu du reçu et confirmation positive, sans privilèges APT."""
+    app = plan.installation
+    d = Sheet(parent, t("Retirer CyberBot", "Remove CyberBot") + " " + app.version, 670, 625)
+    d.add(t("Fermez CyberBot avant de confirmer. Les fichiers indiqués seront supprimés définitivement.",
+            "Quit CyberBot before confirming. The listed files will be permanently removed."), "warning")
+    d.add(t("Le profil, les modèles personnels et les fichiers isolés restent sur le disque.",
+            "The profile, personal models and quarantined files stay on disk."))
+    d.add(str(app.folder), "strong")
+    d.add(t(f"{len(plan.files)} fichiers vérifiés · {size(plan.size//1024)}",
+            f"{len(plan.files)} verified files · {size(plan.size//1024)}"), "mint")
+    d.add(t("Retrait du reçu et du raccourci du menu.", "The receipt and menu shortcut will be removed.")
+          if plan.launcher else t("Retrait du reçu. Raccourci absent ou modifié, laissé en l’état.",
+                                  "The receipt will be removed. Missing or modified menu shortcut left unchanged."))
+    if plan.kept:
+        d.add(t("Fichiers modifiés conservés", "Modified files kept") + " · " + str(len(plan.kept)), "warning")
+    details = QPlainTextEdit()
+    details.setMinimumHeight(132)
+    details.setAccessibleName(t("Détail du retrait", "Removal details"))
+    details.setReadOnly(True)
+    lines = ([t("CONSERVÉS", "KEPT"), *plan.kept, ""] if plan.kept else [])
+    lines.extend([t("RETRAIT", "REMOVAL"), ".cyberbot-linux.json", *(name for name, _ in plan.files)])
+    if plan.launcher:
+        lines.append(str(app.launcher))
+    details.setPlainText("\n".join(lines))
+    d.body.addWidget(details, 1)
+    d.finish(t("Annuler", "Cancel"))
+    if locked:
+        d.add(t("Lecture seule. Aucune modification possible.", "Read only. Changes disabled."), "tag")
+        d.exec_()
+        return False
+    agree = QCheckBox(t("J’ai fermé CyberBot et vérifié la liste.", "I closed CyberBot and reviewed the list."))
+    d.body.addWidget(agree)
+    confirm = button(t("Désinstaller CyberBot", "Uninstall CyberBot"), d.accept, "destructive")
+    confirm.setEnabled(False)
+    agree.toggled.connect(confirm.setEnabled)
+    d.foot.addWidget(confirm)
+    return d.exec_() == QDialog.Accepted and agree.isChecked()

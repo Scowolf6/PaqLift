@@ -1,6 +1,7 @@
 """Lecture locale et simulations. Aucune commande d'application ni élévation."""
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
 from lang import t
 from datetime import datetime, timedelta
 from chronology import ordering
@@ -9,6 +10,9 @@ import re
 import subprocess
 import unicodedata
 from dataclasses import dataclass, field
+
+if TYPE_CHECKING:
+    from localapps import LocalSource
 
 DPKG = "/usr/bin/dpkg-query"
 MARK = "/usr/bin/apt-mark"
@@ -76,6 +80,7 @@ class Package:
     orphan: bool = False
     installed: datetime | None = None
     estimated: bool = False
+    local: LocalSource | None = None
 
     @property
     def name(self):
@@ -87,6 +92,8 @@ class Package:
 
     @property
     def flag(self):
+        if self.local:
+            return t("Locale", "Local")
         if self.residual:
             return t("Configuration restante", "Residual configuration")
         if self.manual is None:
@@ -107,6 +114,12 @@ class Package:
 
     @property
     def reason(self):
+        if self.local:
+            if self.local.installation:
+                return t("Reçu d’installation trouvé. Examinez les fichiers avant le retrait. Votre profil sera conservé.",
+                         "Install receipt found. Review files before removal. Your profile will be kept.")
+            return t("Lanceur personnel. Consultez les fichiers du projet pour connaître la procédure de retrait.",
+                     "Personal launcher. Check the project files for uninstall instructions.")
         if self.residual:
             return t("Le logiciel a déjà été retiré. dpkg signale des fichiers de configuration système restants.", "This package was removed. dpkg still reports system configuration files.")
         if self.protected:
@@ -139,6 +152,7 @@ class Catalogue:
     warnings: list = field(default_factory=list)
     orphans_known: bool = True
     marks_known: bool = True
+    local_apps: dict = field(default_factory=dict)
 
     def __post_init__(self):
         self.alias = {}
@@ -162,6 +176,10 @@ class Catalogue:
         words = fold(query).split()
         rows = [p for p in self.entries.values() if p.matches(group)
                 and all(w in self.search[p.key] for w in words)]
+        # L’onglet Applications et la recherche globale incluent le menu XDG.
+        # Une clé locale ne doit jamais être résolue comme nom de paquet.
+        if group == 0 or (group == 1 and words):
+            rows.extend(p for p in self.local_apps.values() if all(w in self.search[p.key] for w in words))
         if sort == 2:
             return sorted(rows, key=lambda p: p.key)
         rows.sort(key=lambda p: (fold(p.name), p.key), reverse=sort == 6)

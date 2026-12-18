@@ -19,6 +19,7 @@ import transaction as tr
 import updates
 import releases
 import projects
+from chronology import date_text, ordering
 from catalogue import Catalogue, size, fold, ReadError
 from dialogs import Sheet, message
 from lang import t
@@ -84,13 +85,17 @@ class Table(QTreeWidget):
         self.header().setSectionResizeMode(0, QHeaderView.Stretch)
         self.header().setMinimumSectionSize(106)
         self.setTextElideMode(Qt.ElideMiddle)
+        self.populate(rows)
+
+    def populate(self, rows):
+        self.clear()
         for text, payload in rows:
             item = QTreeWidgetItem([str(v) for v in text])
             item.setData(0, Qt.UserRole, payload)
             for col, value in enumerate(text):
                 item.setToolTip(col, str(value))
             self.addTopLevelItem(item)
-        for i in range(1, len(headers)):
+        for i in range(1, self.columnCount()):
             self.resizeColumnToContents(i)
             self.setColumnWidth(i, min(190, max(96, self.columnWidth(i)+10)))
         if rows:
@@ -137,6 +142,7 @@ class Workshop(QDialog):
         super().__init__(win)
         self.win = win
         self.package_key = None
+        self.local_package = None
         self.extra_dirs = set()
         self.colors = win.colors
         self.zoom = win.zoom
@@ -358,7 +364,7 @@ class Workshop(QDialog):
             return False
         self.table = Table(headers, items, height)
         if search:
-            find = QLineEdit()
+            find = self.find_box = QLineEdit()
             find.setPlaceholderText(t("Filtrer la liste…", "Filter the list…"))
             find.setAccessibleName(t("Filtrer", "Filter"))
             find.textChanged.connect(self.table.filter)
@@ -531,8 +537,25 @@ class Workshop(QDialog):
         self.action(t("Examiner un dossier", "Inspect a folder"), self.choose_folder, not self.demo)
         self.action(t("Désinstaller depuis les sources", "Uninstall from sources"),
                     self.choose_uninstaller, not self.locked, short_text=t("Désinstaller…", "Uninstall…"))
-        if self.rows([t("Nom", "Name"), "Type", t("Paquet ou chemin", "Package or path")],
-                     [((a.title, a.kind, a.target), a) for a in items], height=165):
+        order = QComboBox()
+        order.setAccessibleName(t("Trier les projets", "Sort projects"))
+        order.addItems([t("Installés récemment", "Newest installs"), t("Plus anciens", "Oldest installs"),
+                        t("Nom (A – Z)", "Name (A – Z)")])
+        self.body.addWidget(order)
+        self.info(t("≈ Date estimée du reçu ou du fichier.", "≈ Estimated from the receipt or file."))
+        def ordered(index):
+            rows = sorted(items, key=lambda item: fold(item.title))
+            if index < 2:
+                rows.sort(key=lambda item: ordering(item, 3 + index))
+            return [((a.title, a.kind, date_text(a, short=True), a.target), a) for a in rows]
+
+        if self.rows([t("Nom", "Name"), "Type", "Installation", t("Paquet ou chemin", "Package or path")],
+                     ordered(0), height=165):
+            def reorder(index):
+                self.table.populate(ordered(index))
+                self.table.filter(self.find_box.text())
+                self.show_count()
+            order.currentIndexChanged.connect(reorder)
             self.action(t("Examiner la sélection", "Review selection"), self.inspect_project)
 
     def choose_uninstaller(self):
@@ -577,7 +600,10 @@ class Workshop(QDialog):
         item = self.table.chosen()
         if not item:
             return
-        if item.kind == "APT":
+        if item.application:
+            self.local_package = item.application
+            self.accept()
+        elif item.kind == "APT":
             self.go_package(item.target)
         elif item.kind in ("Local", "Link", "AppImage") and not self.locked:
             if ask(self, item.kind, t("Mettre uniquement ce fichier à la corbeille ? Pour un lien, sa cible est conservée. Les autres fichiers restent sur le disque.",

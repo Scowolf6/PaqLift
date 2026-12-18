@@ -60,8 +60,9 @@ class Metric(Link):
         if self.pretty:
             info += " · "+self.pretty
         self.setAccessibleName(info)
-        self.setToolTip(info+t("\nLes points représentent la part du nombre total de paquets APT.",
-                               "\nDots represent the share of all installed APT packages."))
+        self.setToolTip(info + (t("\nApplications APT et lanceurs personnels.", "\nAPT and personal applications.")
+                                if self.group == 0 else
+                                t("\nPart du nombre total de paquets APT.", "\nShare of installed APT packages.")))
         self.update()
 
     def paintEvent(self, event):
@@ -255,7 +256,7 @@ class Dashboard(QScrollArea):
         self.top = layout(None, True, spacing=14)
         self.outer.addLayout(self.top)
         self.metrics = []
-        for title, symbol, idx in [(t("Applications APT", "APT applications"), "apps", 0),
+        for title, symbol, idx in [("Applications", "apps", 0),
                                  (t("Paquets installés", "Installed packages"), "box", 1),
                                  (t("Dépendances inutilisées", "Unused dependencies"), "layers", 6)]:
             card = Metric(win, title, symbol, idx)
@@ -321,14 +322,14 @@ class Dashboard(QScrollArea):
     def refresh(self, data, snapshot):
         self.snap = snapshot
         live = [x for x in data.entries.values() if not x.residual]
-        groups = [[x for x in live if x.app], live, [x for x in live if x.orphan]]
+        groups = [[x for x in live if x.app] + list(data.local_apps.values()), live, [x for x in live if x.orphan]]
         for ix, entries in enumerate(groups):
             known = data.orphans_known or ix != 2
             total = sum(x.kib or 0 for x in entries)
             missing = any(x.kib is None for x in entries)
             self.metrics[ix].set_values(len(entries) if known else None,
-                     total if known and (total or not missing) else None, len(live), missing)
-        ordered = sorted(groups[0], key=lambda x:-(x.kib or 0))
+                     total if known and (total or not missing) else None, len(live) + (len(data.local_apps) if ix == 0 else 0), missing)
+        ordered = sorted((item for item in groups[0] if item.kib is not None), key=lambda x:-(x.kib or 0))
         for pos, row in enumerate(self.rows):
             if pos < len(ordered):
                 row.assign(ordered[pos], ordered[0].kib or 1)
