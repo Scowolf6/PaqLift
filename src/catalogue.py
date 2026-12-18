@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from lang import t
+from datetime import datetime, timedelta
+from chronology import ordering
 import configparser
 import re
 import subprocess
@@ -72,6 +74,8 @@ class Package:
     protected: bool = False
     held: bool = False
     orphan: bool = False
+    installed: datetime | None = None
+    estimated: bool = False
 
     @property
     def name(self):
@@ -158,8 +162,12 @@ class Catalogue:
         words = fold(query).split()
         rows = [p for p in self.entries.values() if p.matches(group)
                 and all(w in self.search[p.key] for w in words)]
-        order = (lambda p: fold(p.name), lambda p: -(p.kib or 0), lambda p: p.key)[sort]
-        return sorted(rows, key=order)
+        if sort == 2:
+            return sorted(rows, key=lambda p: p.key)
+        rows.sort(key=lambda p: (fold(p.name), p.key), reverse=sort == 6)
+        if sort in (1, 3, 4, 5):
+            rows.sort(key=lambda p: ordering(p, sort))
+        return rows
 
 
 def parse_inventory(text):
@@ -335,4 +343,8 @@ def demo_catalogue():
         table[key] = Package(key, "1.0", 1024 * mb if mb else None, sec, summary,
                              manual=False, protected=sec == "admin", residual=not mb,
                              orphan=key in ("libarchive-exemple", "libaudio-exemple"))
+    today = datetime.now().replace(hour=9, minute=30, second=0, microsecond=0)
+    for i, pkg in enumerate(table.values()):
+        if not pkg.residual and i % 5 != 4:
+            pkg.installed = today - timedelta(days=1 + (i * 11) % 28)
     return Catalogue(table, demo=True)

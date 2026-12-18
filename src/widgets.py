@@ -5,6 +5,7 @@ from PyQt5.QtWidgets import (QLabel, QFrame, QPushButton, QHBoxLayout, QVBoxLayo
                              QStyledItemDelegate, QScrollArea, QSizePolicy)
 
 from lang import t
+from chronology import date_text
 from catalogue import size
 from style import glyph, app_pixmap
 
@@ -167,12 +168,12 @@ class PackageModel(QAbstractListModel):
         if role == Qt.CheckStateRole:
             return Qt.Checked if p.key in self.marked else Qt.Unchecked
         if role == Qt.AccessibleTextRole:
-            return ", ".join([p.name, p.key, size(p.kib), p.flag,
+            return ", ".join([p.name, p.key, size(p.kib), p.flag, date_text(p),
                                t("coché", "checked") if p.key in self.marked else t("non coché", "unchecked")])
         if role == Qt.AccessibleDescriptionRole:
             return p.summary + t(" Espace pour cocher.", " Space to check.")
         if role == Qt.ToolTipRole:
-            return p.name + "\n" + p.key + "  ·  " + p.version + "\n" + p.summary
+            return p.name + "\n" + p.key + "  ·  " + p.version + "\n" + date_text(p) + "\n" + p.summary
 
     def setData(self, idx, value, role=Qt.EditRole):
         if not idx.isValid() or role != Qt.CheckStateRole:
@@ -261,6 +262,8 @@ class PackageDelegate(QStyledItemDelegate):
         avail = right-x-width-round(18*z)
         if p.safeguard:
             meta = t("Protégé  ·  ", "Protected  ·  ") + meta
+        if self.win.sorter.currentIndex() in (3, 4):
+            meta = date_text(p, short=True) + "  ·  " + meta
         draw(p.name, x, cy-round(10*z), avail, 15, "text", True)
         if width:
             draw(amount, right-width-round(18*z), cy, width, 13, "quiet", False, Qt.AlignRight)

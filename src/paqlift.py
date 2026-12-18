@@ -15,7 +15,7 @@ from PyQt5.QtCore import (Qt, QSize, QTimer, QSettings, QEvent, QPropertyAnimati
                           QEasingCurve)
 from PyQt5.QtGui import QPixmap, QIcon, QKeySequence, QColor, QPalette
 from PyQt5.QtWidgets import (QApplication, QMainWindow, QWidget, QFrame, QCheckBox,
-                             QShortcut, QComboBox, QLineEdit, QDialog, QListView, QFileDialog,
+                             QShortcut, QComboBox, QLineEdit, QDialog, QListView, QFileDialog, QMenu,
                              QAbstractItemView, QProgressBar, QStackedWidget, QGraphicsOpacityEffect,
                              QButtonGroup, QSizePolicy)
 
@@ -26,6 +26,7 @@ import insights
 import metrics
 from dashboard import Dashboard
 from lang import t
+from chronology import date_text
 from catalogue import GROUPS, demo_catalogue, simulate, size
 from dialogs import Options, Sheet, Review, message, clean_dialog, help_dialog, write_csv
 from widgets import (Worker, layout, label, button, scroll, frame, rule, NavButton, FitLabel,
@@ -70,7 +71,8 @@ class Details(QFrame):
         box.addSpacing(4)
         box.addWidget(rule())
         self.fields = []
-        for key in (t("Paquet", "Package"), "Version", "Architecture", t("Taille installée", "Installed size")):
+        for key in (t("Paquet", "Package"), "Version", "Architecture", t("Taille installée", "Installed size"),
+                    t("Installation", "Installed")):
             row = layout(None, True, spacing=8)
             field = label(key, "muted")
             row.addWidget(field)
@@ -140,11 +142,14 @@ class Details(QFrame):
         self.description.setToolTip(des)
         self.picked.setVisible(bool(self.win.model.marked))
         total = sum(x.kib for x in members) if all(x.kib is not None for x in members) else None
-        values = [p.key, p.version, p.arch, size(total)]
+        values = [p.key, p.version, p.arch, size(total), date_text(p)]
         for i, (_, k, v) in enumerate(self.fields):
             v.set_value(values[i])
             v.setVisible(not many or i == 3)
             k.setVisible(not many or i == 3)
+        self.fields[4][2].setToolTip(date_text(p) + " · " + (
+            t("Date estimée du fichier local", "Estimated from local file") if p.estimated else
+            t("Dernière installation dans les journaux dpkg", "Last install in dpkg logs")))
         full = self.win.full_kib
         self.share.setVisible(bool(full and total is not None))
         if full and total is not None:
@@ -339,8 +344,12 @@ class Window(QMainWindow):
         bar.addWidget(self.search, 1)
         self.sorter = QComboBox()
         self.sorter.setAccessibleName(t("Trier la liste", "Sort list"))
-        self.sorter.addItems([t("Nom (A – Z)", "Name (A – Z)"), t("Taille décroissante", "Largest first"), t("Nom du paquet", "Package name")])
+        self.sorter.addItems([t("Nom (A – Z)", "Name (A – Z)"), t("Taille décroissante", "Largest first"), t("Nom du paquet", "Package name"),
+                              t("Installés récemment", "Newest installs"), t("Plus anciens", "Oldest installs"),
+                              t("Taille croissante", "Smallest first"), t("Nom (Z – A)", "Name (Z – A)")])
         bar.addWidget(self.sorter)
+        self.sort_button = button("", self.sort_menu, "plain", t("Trier la liste", "Sort list"))
+        bar.addWidget(self.sort_button)
         listing.addLayout(bar)
         content = layout(None, True, spacing=19)
         listing.addLayout(content, 1)
@@ -396,7 +405,7 @@ class Window(QMainWindow):
         self.debounce.setSingleShot(True)
         self.debounce.timeout.connect(self.filter_rows)
         self.search.textChanged.connect(lambda: self.debounce.start(115))
-        self.sorter.currentIndexChanged.connect(self.filter_rows)
+        self.sorter.currentIndexChanged.connect(self.change_order)
         self.list.selectionModel().currentChanged.connect(self.selected)
         self.list.doubleClicked.connect(lambda _idx:self.details_dialog())
         self.model.changed.connect(self.selected)
@@ -413,8 +422,12 @@ class Window(QMainWindow):
                             (QPalette.PlaceholderText, "quiet"), (QPalette.Highlight, "active")):
             pal.setColor(group, QColor(c[name]))
         pal.setColor(QPalette.HighlightedText, Qt.white)
-        QApplication.setPalette(pal)
-        QApplication.instance().setStyleSheet(css(c, z))
+        # Éviter un restylage global des fenêtres en cours de fermeture.
+        if QApplication.palette() != pal:
+            QApplication.setPalette(pal)
+        sheet = css(c, z)
+        if QApplication.instance().styleSheet() != sheet:
+            QApplication.instance().setStyleSheet(sheet)
         logo_px = round(32*z)
         self.logo.setPixmap(QPixmap(str(LOGO)).scaled(logo_px, logo_px, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         for n in [*self.nav.values(), *self.tools_nav, self.quick, self.home_button]:
@@ -423,7 +436,7 @@ class Window(QMainWindow):
             n.setMinimumHeight(round(37*z))
         self.rail.setFixedWidth(round(232*z))
         self.panel.setFixedWidth(round(323*z))
-        for btn, symbol in ((self.menu, "menu"), (self.collapse_btn, "panel"), (self.search_btn, "search"), (self.theme_btn, "sun" if self.theme != "clair" else "moon"),
+        for btn, symbol in ((self.menu, "menu"), (self.sort_button, "sort"), (self.collapse_btn, "panel"), (self.search_btn, "search"), (self.theme_btn, "sun" if self.theme != "clair" else "moon"),
                            (self.export_btn, "export"), (self.reload_btn, "refresh")):
             btn.setIcon(icon(symbol, c["text"], round(18*z)))
             btn.setIconSize(QSize(round(18*z), round(18*z)))
@@ -503,7 +516,8 @@ class Window(QMainWindow):
         self.export_btn.setVisible(not self.on_home and avail >= 360)
         self.search_btn.setVisible(self.on_home and not rail_shown and avail >= 320)
         self.theme_btn.setVisible(avail >= 283)
-        self.sorter.setVisible(avail >= 593)
+        self.sorter.setVisible(avail >= 626)
+        self.sort_button.setVisible(avail < 626)
         self.categories.setFixedWidth(round((197 if avail > 650 else 156 if avail >= 385 else 107)*z))
         self.categories.setToolTip(self.categories.currentText())
         self.context.setVisible((not self.on_home and avail > 490 and self.height()/z >= 450) or self.job is not None)
@@ -720,11 +734,29 @@ class Window(QMainWindow):
         self.adjust_controls()
         self.maybe_open_tools()
 
-    def filter_rows(self):
+    def sort_menu(self):
+        menu = QMenu(self)
+        for i in range(self.sorter.count()):
+            option = menu.addAction(self.sorter.itemText(i))
+            option.setCheckable(True)
+            option.setChecked(i == self.sorter.currentIndex())
+            option.setData(i)
+        choice = menu.exec_(self.sort_button.mapToGlobal(self.sort_button.rect().bottomLeft()))
+        if choice:
+            self.sorter.setCurrentIndex(choice.data())
+        menu.deleteLater()
+
+    def change_order(self, _index):
+        self.filter_rows(first=True)
+
+    def filter_rows(self, first=False):
         self.debounce.stop()
         if not self.data:
             return
-        old = self.current()
+        old = None if first else self.current()
+        order = self.sorter.currentText()
+        self.sort_button.setAccessibleName(t("Trier", "Sort") + " · " + order)
+        self.sort_button.setToolTip(self.sort_button.accessibleName())
         rows = self.data.filter(self.group, self.search.text(), self.sorter.currentIndex())
         if self.group == 0 and not rows and self.search.text().strip():
             rows = self.data.filter(1, self.search.text(), self.sorter.currentIndex())
@@ -738,6 +770,8 @@ class Window(QMainWindow):
             i = next((i for i, p in enumerate(rows) if old and p.key == old.key), 0)
             self.list.setCurrentIndex(self.model.index(i))
             self.list.scrollTo(self.model.index(i), QAbstractItemView.EnsureVisible)
+            if first:
+                self.list.scrollToTop()
         else:
             self.no_rows.setText(t("Aucun résultat", "No results") if self.search.text() else t("Liste vide", "Empty list"))
             self.empty_help.setText(t("Essayez Projets locaux pour identifier un .deb ou une AppImage.", "Try Local projects to identify a .deb or AppImage.")
@@ -850,7 +884,7 @@ class Window(QMainWindow):
 
     def adjust_controls(self):
         idle = not self.job
-        for widget in [*self.nav.values(), *self.tools_nav, self.search, self.sorter, self.reload_btn, self.list,
+        for widget in [*self.nav.values(), *self.tools_nav, self.search, self.sorter, self.sort_button, self.reload_btn, self.list,
                        self.categories, self.home_button, self.quick, self.search_btn, self.dashboard,
                        self.detail.preview, self.unmark, self.more, self.detail.purge]:
             widget.setEnabled(idle)

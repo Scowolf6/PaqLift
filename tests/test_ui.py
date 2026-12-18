@@ -132,6 +132,17 @@ class Interface(unittest.TestCase):
             self.assertEqual(rows[1][1], "blender")
             self.assertTrue(rows[1][-1].startswith("'="))
 
+    def test_recent_order_is_available_on_narrow_windows(self):
+        self.w.resize(490, 610)
+        APP.processEvents()
+        self.assertTrue(self.w.sort_button.isVisible())
+        self.w.sorter.setCurrentIndex(3)
+        self.assertEqual(self.w.list.currentIndex().row(), 0)
+        self.assertIn("récemment", self.w.sort_button.accessibleName())
+        self.assertIsNone(self.w.model.rows[-1].installed)
+        self.w.sorter.setCurrentIndex(4)
+        self.assertEqual(self.w.current().installed, min(x.installed for x in self.w.model.rows if x.installed))
+
     def test_rapid_navigation(self):
         for i in range(8):
             self.w.activate_group(i)

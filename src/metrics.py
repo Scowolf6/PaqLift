@@ -87,4 +87,7 @@ def snapshot(demo=False, today=None, directory=Path("/var/log")):
 
 def inventory():
     from catalogue import scan
-    return scan(), snapshot()
+    from chronology import index_packages
+    data = scan()
+    index_packages(data)
+    return data, snapshot()
