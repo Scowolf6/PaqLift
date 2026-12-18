@@ -4,6 +4,10 @@
 
 La branche [`main`](https://github.com/Scowolf6/PaqLift/tree/main) contient la version stable et sa documentation. La branche [`develop`](https://github.com/Scowolf6/PaqLift/tree/develop) réunit les changements à vérifier avant la prochaine version.
 
+## Mise à jour intégrée depuis la 6.3
+
+La branche [`feature/mise-a-jour-integree`](https://github.com/Scowolf6/PaqLift/tree/feature/mise-a-jour-integree) réunit [les boutons et la progression](../src/updateview.py), [la vérification du paquet](../src/selfupdate.py), [les tests d’interface](../tests/test_updateview.py) et [les cas de refus](../tests/test_selfupdate.py).
+
 ## Applications et tri depuis la version 6.2
 
 - [`feature/tri-installation`](https://github.com/Scowolf6/PaqLift/tree/feature/tri-installation) contient la [lecture des journaux dpkg](../src/chronology.py) et les [tests des dates et des tris](../tests/test_chronology.py).

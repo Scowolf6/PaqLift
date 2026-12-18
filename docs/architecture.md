@@ -12,6 +12,9 @@
 | `src/widgets.py` et `src/style.py` | Composants Qt, libellés d’accessibilité, thèmes et icônes |
 | `src/dialogs.py` | Confirmation, export, aide et préférences |
 | `src/transaction.py` | Vérification des plans et préparation de la commande administrative |
+| `src/updateview.py` | Vérification manuelle, progression et relance dans la session graphique |
+| `src/releases.py` | Accès HTTPS au dépôt public et contrôle du manifeste |
+| `src/selfupdate.py` | Vérification du paquet et de la version, simulation et installation par APT |
 | `src/admin.py` | Assistant installé, invoqué par pkexec |
 | `src/gate.py` | Comparaison finale dans le protocole APT avant dpkg |
 

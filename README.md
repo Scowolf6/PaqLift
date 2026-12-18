@@ -2,8 +2,8 @@
   <img src="assets/paqlift-256.png" alt="Icône de PaqLift" width="96">
   <h1>PaqLift</h1>
   <p><strong>Désinstallez vos applications sur Ubuntu et Debian sans saisir de commande.</strong></p>
-  <p>Version 6.2.0 · Logiciel libre · GPL v3 · Python et Qt · Français et anglais</p>
-  <p><a href="https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.2.0/PaqLift_6.2.0_all.deb"><strong>Télécharger le .deb</strong></a> · <a href="distributions/6.2.0/PaqLift_6.2.0_all.deb.sha256">Empreinte SHA-256</a> · <a href="#installation">Installation</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/branches.md">Branches</a> · <a href="CONTRIBUTING.md">Contribuer</a></p>
+  <p>Version 6.3.0 · Logiciel libre · GPL v3 · Python et Qt · Français et anglais</p>
+  <p><a href="https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.3.0/PaqLift_6.3.0_all.deb"><strong>Télécharger le .deb</strong></a> · <a href="distributions/6.3.0/PaqLift_6.3.0_all.deb.sha256">Empreinte SHA-256</a> · <a href="#installation">Installation</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/branches.md">Branches</a> · <a href="CONTRIBUTING.md">Contribuer</a></p>
 </div>
 
 **Une appli à désinstaller, trois paquets à retirer ?** PaqLift affiche ce qu’APT prévoit de retirer avec votre sélection. Vous pouvez examiner chaque ligne, enregistrer le plan ou annuler avant de donner votre autorisation.
@@ -32,26 +32,26 @@ La courbe résume les installations, mises à niveau, retraits et purges du jour
 
 Le premier lancement utilise le thème sombre si aucune préférence n’existe. Cliquez sur le soleil ou la lune pour changer de thème. Les petites fenêtres replient la barre latérale et les cartes se placent en colonne lorsque la largeur le demande.
 
-## Nouveautés de la 6.2
+## Nouveautés de la 6.3
 
-- **Applications** réunit les logiciels APT et les raccourcis personnels. Tapez le nom du logiciel avec **Ctrl + K** pour le retrouver.
-- **Installés récemment** et **Plus anciens** classent vos logiciels par date. Le signe **≈** indique une estimation. Le classement reste mémorisé.
-- La fiche de **CyberBot** reconnaît le reçu d’installation Linux. Vous pouvez consulter les fichiers avant tout retrait. Les fichiers modifiés et le profil sont conservés.
+**Mises à jour → Vérifier → Installer** permet de passer à une nouvelle version directement dans PaqLift. Après autorisation du système, PaqLift télécharge le paquet, vérifie son empreinte et le plan APT, installe la mise à jour puis se relance. Le bouton **Installer** s’active seulement quand une nouvelle version est disponible.
 
-Depuis PaqLift 6.1, ouvrez **Mises à jour → Vérifier sur GitHub → Télécharger** puis confirmez dans l’installateur Ubuntu. Consultez le [guide de la version 6.2](docs/release-6.2.0.md) pour les autres cas.
+Depuis la 6.1 ou la 6.2, utilisez le [paquet Debian](#installation) ou l’ancien bouton **Vérifier sur GitHub**. Le parcours en deux boutons sera disponible pour les mises à jour suivantes. Consultez les [notes de la 6.3](docs/release-6.3.0.md).
+
+La [recherche des applications locales et le tri par date](docs/release-6.2.0.md) restent disponibles dans **Applications**.
 
 ## Installation
 
-[Téléchargez PaqLift 6.2.0](https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.2.0/PaqLift_6.2.0_all.deb) et ouvrez le fichier dans l’installateur de paquets de votre distribution. Dans le menu des applications, cherchez **PaqLift**. Pour tester sans modifier votre ordinateur, utilisez le mode *Démonstration*.
+[Téléchargez PaqLift 6.3.0](https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.3.0/PaqLift_6.3.0_all.deb) et ouvrez le fichier dans l’installateur de paquets de votre distribution. Dans le menu des applications, cherchez **PaqLift**. Pour tester sans modifier votre ordinateur, utilisez le mode *Démonstration*.
 
-Pour vérifier le téléchargement, placez [le fichier .sha256](https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.2.0/PaqLift_6.2.0_all.deb.sha256) à côté du paquet. Dans ce dossier, exécutez `sha256sum -c PaqLift_6.2.0_all.deb.sha256`.
+Pour vérifier le téléchargement, placez [le fichier .sha256](https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.3.0/PaqLift_6.3.0_all.deb.sha256) à côté du paquet. Dans ce dossier, exécutez `sha256sum -c PaqLift_6.3.0_all.deb.sha256`.
 
 ### Installation ou mise à jour par APT
 
-Vous pouvez passer directement de **PaqLift 6.1**, **PaqLift 6.0**, **PaqLift 5**, **PaqLift 4** ou **UninstallPro 3** à la version 6. Son paquet Debian conserve le nom `uninstallpro` pour permettre la mise à jour sans désinstallation préalable. Fermez l’ancienne fenêtre, puis ouvrez un terminal dans le dossier contenant le paquet de la version 6.2.0.
+Vous pouvez passer directement de **PaqLift 6.2**, **PaqLift 6.1**, **PaqLift 6.0**, **PaqLift 5**, **PaqLift 4** ou **UninstallPro 3** à la version 6. Son paquet Debian conserve le nom `uninstallpro` pour permettre la mise à jour sans désinstallation préalable. Fermez l’ancienne fenêtre, puis ouvrez un terminal dans le dossier contenant le paquet de la version 6.3.0.
 
 ```bash
-sudo apt install ./PaqLift_6.2.0_all.deb
+sudo apt install ./PaqLift_6.3.0_all.deb
 paqlift --installer-icone
 paqlift
 ```
@@ -60,7 +60,7 @@ paqlift
 
 **Depuis le ZIP Git** — Ouvrez un terminal dans le dossier extrait et lancez `sh ./installer.sh`. Le script vérifie l’empreinte du paquet, invoque APT, prépare l’icône dans votre session et ouvre PaqLift. N’utilisez `sudo` que pour la commande APT.
 
-Pour construire le paquet depuis le dépôt, exécutez `./construire-deb.sh` puis `sudo apt install ./dist/PaqLift_6.2.0_all.deb`. La construction fonctionne sans privilèges. APT installe les dépendances nécessaires à l’interface.
+Pour construire le paquet depuis le dépôt, exécutez `./construire-deb.sh` puis `sudo apt install ./dist/PaqLift_6.3.0_all.deb`. La construction fonctionne sans privilèges. APT installe les dépendances nécessaires à l’interface.
 
 | Pour… | Lancer |
 | --- | --- |
@@ -90,7 +90,7 @@ Ouvrez **Tous les outils** avec **Ctrl + T**.
 | Peu utilisés | Examiner le dernier indice d’activité sur 30, 60, 90 ou 180 jours. Les cas sans données restent inconnus. |
 | Démarrage | Désactiver ou réactiver un lanceur XDG pour votre compte. |
 | Projets locaux | Classer les projets par date ou par nom et consulter les pistes de désinstallation. |
-| Mises à jour | Rechercher une version sur GitHub ou dans l’index APT local. Le contrôle quotidien utilise APT. |
+| Mises à jour | Vérifier et installer une version depuis GitHub. Les options APT regroupent l’index local et le minuteur quotidien. |
 | Icône du bureau | Créer ou réparer le raccourci personnel. |
 
 | Applications hors APT | Historique des opérations |
@@ -150,4 +150,4 @@ Le code lancé depuis les sources reste en lecture seule. La suite de tests incl
 
 PaqLift est distribué sous [GNU GPL version 3](LICENSE). Les icônes des logiciels visibles dans les captures proviennent du thème du bureau. Le paquet ne redistribue pas ces icônes tierces.
 
-Projet de [**Scowolf**](https://github.com/Scowolf6). Consultez les [notes de version](docs/release-6.2.0.md), l’[historique](CHANGELOG.md) et les [consignes de sécurité](SECURITY.md).
+Projet de [**Scowolf**](https://github.com/Scowolf6). Consultez les [notes de version](docs/release-6.3.0.md), l’[historique](CHANGELOG.md) et les [consignes de sécurité](SECURITY.md).

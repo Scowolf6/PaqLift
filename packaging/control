@@ -1,10 +1,10 @@
 Package: uninstallpro
-Version: 6.2.0
+Version: 6.3.0
 Architecture: all
 Section: admin
 Priority: optional
 Maintainer: Scowolf <scowolf@example.invalid>
-Depends: util-linux, apt (>= 2.0), dpkg (>= 1.19), python3 (>= 3.8), python3-pyqt5 (>= 5.12), libqt5svg5, pkexec | policykit-1
+Depends: ca-certificates, util-linux, apt (>= 2.0), dpkg (>= 1.19), python3 (>= 3.8), python3-pyqt5 (>= 5.12), libqt5svg5, pkexec | policykit-1
 Provides: paqlift
 Recommends: xdg-user-dirs, libglib2.0-bin, desktop-file-utils
 Suggests: snapd, flatpak, zenity
