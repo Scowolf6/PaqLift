@@ -105,3 +105,58 @@ class View(unittest.TestCase):
                 self.assertEqual(preview.call_args.args[1].app.key,"missing-app")
             admin.assert_not_called()
             invoke.assert_not_called()
+
+    def test_opt_in_only_once_outside_demo(self):
+        from unittest.mock import patch
+        w = self.w
+        with patch("notices.check") as check:
+            sample = paqlift.metrics.snapshot(True)
+            data = w.data
+            self.assertFalse(w.notify_updates)
+            w.notify_updates = True
+            w.loaded((data,sample))
+            check.assert_not_called()
+            data.demo = False
+            w.notify_updates = False
+            w.loaded((data,sample))
+            check.assert_not_called()
+            w.notify_updates = True
+            w.loaded((data,sample))
+            w.loaded((data,sample))
+            check.assert_called_once()
+            w.notify_version("7.3.0")
+            self.assertIn("7.3.0",w.notice.text())
+
+    def test_updates_only_on_user_action(self):
+        from unittest.mock import patch
+        import workshop
+        import software
+        import market
+        w = self.w
+        w.demo = w.locked = False
+        item = software.Offer(market.App("apt","dessin","Dessin","1"),"2")
+        def settle(dialog):
+            for _ in range(120):
+                QTest.qWait(10)
+                if not dialog.job:
+                    return
+            self.fail("timeout")
+        with patch("software.scan",return_value=([item],[])) as scan, patch("software.activate") as apply:
+            d = workshop.Workshop(w,10)
+            self.addCleanup(d.close)
+            d.show()
+            settle(d)
+            scan.assert_not_called()
+            d.scan_btn.click()
+            settle(d)
+            scan.assert_called_once()
+            self.assertEqual(d.table.chosen(),item)
+            with patch("software.prepare",return_value=("stamp","report")),patch("workshop.ask",return_value=False):
+                d.review_software()
+                settle(d)
+                apply.assert_not_called()
+            with patch("software.prepare",return_value=("stamp","report")),patch("workshop.ask",return_value=True), \
+                 patch("workshop.message"),patch("insights.record",return_value=""):
+                d.review_software()
+                settle(d)
+                apply.assert_called_once_with(item,"stamp",False)

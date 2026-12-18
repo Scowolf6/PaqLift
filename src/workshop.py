@@ -16,6 +16,7 @@ import desktop
 import insights as stats
 import market
 import startup
+import software
 import transaction as tr
 import updates
 from updateview import ReleaseCard
@@ -38,7 +39,8 @@ def pages():
             (t("Mises à jour", "Updates"), "export"),
             (t("Icône du bureau", "Desktop icon"), "grid"),
             (t("Projets locaux", "Local projects"), "box"),
-            (t("Sauvegardes", "Backups"), "file")]
+            (t("Sauvegardes", "Backups"), "file"),
+            (t("Mise à jour des applis", "App updates"), "layers")]
 
 
 class Ring(QWidget):
@@ -313,6 +315,8 @@ class Workshop(QDialog):
 
     def obtain(self):
         demo = self.demo
+        if self.page == 10:
+            return None
         if self.page == 9:
             return backup.compare(self.imported,self.data) if self.imported is not None else None
         if self.page == 8:
@@ -354,7 +358,7 @@ class Workshop(QDialog):
     def render(self, data):
         self.reset()
         names = (self.storage, self.apps, self.history, self.residues, self.usage,
-               self.startup, self.updates, self.shortcut, self.projects, self.backups)
+               self.startup, self.updates, self.shortcut, self.projects, self.backups, self.software_page)
         names[self.page](data)
         self.reflow()
 
@@ -445,7 +449,7 @@ class Workshop(QDialog):
     def history(self, events):
         self.info(t("Opérations PaqLift et retraits récents signalés par dpkg. La réinstallation récupère la version disponible, sans restaurer les données.",
                     "PaqLift actions and recent dpkg removals. Reinstallation uses the available version and does not restore personal data."))
-        names = {"remove":t("Retrait", "Removal"), "purge":t("Purge", "Purge"), "install":t("Installation", "Install")}
+        names = {"upgrade":t("Mise à jour","Upgrade"), "remove":t("Retrait", "Removal"), "purge":t("Purge", "Purge"), "install":t("Installation", "Install")}
         if self.rows([t("Paquet", "Package"), "Action", "Source", "Date"],
            [((e.app.key, names.get(e.action, e.action)+("" if e.ok else t(" · échec", " · failed")),
               e.app.provider+" / "+e.source, e.when[:16]), e) for e in events]):
@@ -688,6 +692,8 @@ class Workshop(QDialog):
     def updates(self, _value):
         self.release = ReleaseCard(self)
         self.body.addWidget(self.release)
+        self.action(t("Mise à jour des applications", "Application updates"),lambda:self.open_page(10),
+                    not self.demo,"plain",t("Autres applis", "Other apps"))
         self.apt_toggle = button(t("Afficher les options APT", "Show APT options"),
                                  lambda: None, "link")
         self.apt_toggle.setCheckable(True)
@@ -697,6 +703,53 @@ class Workshop(QDialog):
         self.apt_panel.hide()
         self.body.addWidget(self.apt_panel)
         self.apt_toggle.toggled.connect(self.show_apt)
+
+    def software_page(self, result):
+        self.info(t("APT utilise les index locaux. La recherche interroge aussi Snap et Flatpak s’ils sont installés. Pour les mises à jour système ou groupées, utilisez le gestionnaire de votre distribution.",
+                    "APT uses local indexes. The check also contacts Snap and Flatpak if installed. Use your system updater for system or grouped changes."))
+        self.scan_btn = self.action(t("Rechercher les mises à jour", "Check for updates"),
+                                    self.scan_software,not self.demo,short_text=t("Rechercher", "Check"))
+        if result is None:
+            return
+        offers, notes = result
+        self.notes(notes)
+        if not offers:
+            self.info(t("Aucune mise à jour proposée par les sources consultées.",
+                        "No updates offered by the sources checked."),"tag")
+            return
+        self.rows([t("Logiciel","Software"), "Source", t("Installée","Installed"), t("Disponible","Available")],
+                  [((o.app.title,o.app.provider,o.app.version,o.target),o) for o in offers],height=188)
+        self.action(t("Vérifier la sélection","Review selection"),self.review_software,
+                    not self.locked,short_text=t("Vérifier","Review"))
+
+    def scan_software(self):
+        if not self.demo and not self.job:
+            self.run(lambda:software.scan(self.data),self.render,self.problem)
+
+    def review_software(self):
+        if self.job or self.locked or self.demo or not self.table:
+            return
+        selected = self.table.chosen()
+        if not selected:
+            return
+        app = selected.app
+        def ready(plan):
+            stamp, details = plan
+            note = app.provider+" · "+app.key+"\n"+app.version+"  →  "+selected.target
+            if app.kind=="snap":
+                note += t("\nSnap peut aussi actualiser des composants partagés.",
+                          "\nSnap may also refresh shared components.")
+            if not ask(self, t("Mettre à jour","Update")+" · "+app.title, note,
+                       t("Installer","Install"),details):
+                return
+            def finished(output,ok=True):
+                warning = stats.record("upgrade",[app],ok)
+                self.changed = True
+                message(self,app.title,(t("Mise à jour terminée.","Update completed.") if ok else
+                        t("Mise à jour interrompue.","Update interrupted."))+warning,output)
+                self.accept()
+            self.run(lambda:software.activate(selected,stamp,self.locked),finished,lambda err:finished(err,False))
+        self.run(lambda:software.prepare(selected),ready,self.problem)
 
     def show_apt(self, visible):
         if self.demo or self.job:

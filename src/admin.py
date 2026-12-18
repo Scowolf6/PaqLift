@@ -27,6 +27,10 @@ if __name__ == "__main__":
         if action in ("snap-remove", "snap-install"):
             from market import snap_command
             cmd = snap_command(action, stamp, args)
+        elif action in ("upgrade-apt", "upgrade-snap"):
+            from software import checked_command as upgrade_command
+            cmd, extra = upgrade_command(action, stamp, args)
+            env.update(extra)
         elif action == "apt-install" and len(args) == 1:
             from market import apt_install_plan
             current, _, cmd = apt_install_plan(args[0])

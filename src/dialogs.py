@@ -164,6 +164,12 @@ class Options(Sheet):
         self.motion = QCheckBox(t("Réduire les animations", "Reduce motion"))
         self.motion.setChecked(win.reduced)
         self.body.addWidget(self.motion)
+        self.notifications = QCheckBox(t("Signaler les mises à jour de PaqLift","Notify me of PaqLift updates"))
+        self.notifications.setChecked(win.notify_updates)
+        self.notifications.setEnabled(not win.demo)
+        self.body.addWidget(self.notifications)
+        self.add(t("Au démarrage, consulte GitHub et affiche un avis dans PaqLift. Aucune installation automatique.",
+                   "Checks GitHub at startup and displays an in-app notice. Nothing installs automatically."),"small")
         self.add(t("Ctrl et + agrandissent le texte. Ctrl et − le réduisent. "
                  "Ctrl et 0 rétablissent la taille d’origine.", "Ctrl and + enlarge the text. Ctrl and − reduce it. Ctrl and 0 restore the original size."), "small")
         self.finish(t("Annuler", "Cancel"))

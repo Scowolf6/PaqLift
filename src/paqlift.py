@@ -235,6 +235,8 @@ class Window(QMainWindow):
         self.locked = self.demo or self.readonly
         self.job, self.data, self.group, self.compact, self.drawer = None, None, 0, False, False
         self.anim = None
+        self.notify_updates = self.settings.value("notify_updates",False,type=bool)
+        self.checked_once = False
         self.open_tools_on_load = False
         self.on_home = overview
         self.collapsed = False
@@ -361,6 +363,9 @@ class Window(QMainWindow):
                                self.inspect_leftovers,"link")
         self.followup.hide()
         self.main.addWidget(self.followup, 0, Qt.AlignLeft)
+        self.notice = button("",self.open_update,"link")
+        self.notice.hide()
+        self.main.addWidget(self.notice,0,Qt.AlignLeft)
         self.pages = QStackedWidget()
         self.pages.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
         self.dashboard = Dashboard(self)
@@ -672,6 +677,19 @@ class Window(QMainWindow):
         self.settings.setValue("reduced", self.reduced)
         self.design()
 
+    def notify_version(self, version):
+        if not self.notify_updates or self.demo:
+            return
+        text = "PaqLift "+version+t(" disponible  ·  Voir", " available  ·  View")
+        self.notice.setText(text)
+        self.notice.setAccessibleName(text)
+        self.notice.show()
+
+    def open_update(self):
+        if not self.job:
+            self.notice.hide()
+            self.tools(6)
+
     def inspect_leftovers(self):
         if not self.job and self.data:
             self.followup.hide()
@@ -711,6 +729,10 @@ class Window(QMainWindow):
             self.accent = d.accent.currentData()
             self.zoom = d.zoom.currentData()/100
             self.reduced = d.motion.isChecked()
+            self.notify_updates = d.notifications.isChecked()
+            self.settings.setValue("notify_updates",self.notify_updates)
+            if not self.notify_updates:
+                self.notice.hide()
             self.drawer = False
             self.save_settings()
             new_language = d.language.currentData()
@@ -809,6 +831,10 @@ class Window(QMainWindow):
             self.activate_group(1 if self.group == 0 and not counts[0] else self.group)
         self.adjust_controls()
         self.maybe_open_tools()
+        if self.notify_updates and not self.demo and not self.checked_once:
+            self.checked_once = True
+            import notices
+            notices.check(self,VERSION,self.notify_version)
 
     def source_choices(self):
         return [("all", t("Sources", "Sources")), ("duplicates", t("Doublons possibles", "Possible duplicates")),
