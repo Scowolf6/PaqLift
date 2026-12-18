@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 6.1.0 — 18 décembre 2026
+
+- Détection de projets locaux et prise en charge des désinstalleurs utilisateur.
+- Recherche APT élargie et identification par fichier Debian.
+- Vérification manuelle de la nouvelle version GitHub et de son empreinte.
+
 ## 6.0.0 — 16 décembre 2026
 
 - Tableau de bord interactif avec activité dpkg, classement des applications et utilisation du disque.

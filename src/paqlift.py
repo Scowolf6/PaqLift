@@ -253,6 +253,7 @@ class Window(QMainWindow):
         rail.addWidget(self.home_button)
         rail.addWidget(self.nav[0])
         rail.addWidget(self.nav[1])
+        tool(t("Projets locaux", "Local projects"), "box", 8)
         tool("Snap & Flatpak", "layers", 1)
         section(t("Gestion", "Management"))
         tool(t("Stockage", "Storage"), "drive", 0)
@@ -263,7 +264,7 @@ class Window(QMainWindow):
         rail.addStretch()
         rail.addSpacing(12)
         self.update_nav = tool(t("Mises à jour", "Updates"), "export", 6)
-        self.update_nav.set_count("v6.0")
+        self.update_nav.set_count("v"+VERSION.rsplit(".", 1)[0])
         rail.addSpacing(6)
         rail.addWidget(frame("divider"))
         rail.addSpacing(6)
@@ -608,7 +609,16 @@ class Window(QMainWindow):
         from workshop import Workshop
         dialog = Workshop(self, page)
         dialog.exec_()
-        if dialog.changed:
+        if dialog.package_key and self.data and dialog.package_key in self.data.entries:
+            self.activate_group(1)
+            self.search.setText(dialog.package_key)
+            self.filter_rows()
+            for i, row in enumerate(self.model.rows):
+                if row.key == dialog.package_key:
+                    self.list.setCurrentIndex(self.model.index(i))
+                    self.preview(False)
+                    break
+        elif dialog.changed:
             self.reload()
         dialog.deleteLater()
 
@@ -716,6 +726,12 @@ class Window(QMainWindow):
             return
         old = self.current()
         rows = self.data.filter(self.group, self.search.text(), self.sorter.currentIndex())
+        if self.group == 0 and not rows and self.search.text().strip():
+            rows = self.data.filter(1, self.search.text(), self.sorter.currentIndex())
+            self.context.setText(t("Résultats élargis à tous les paquets APT. Vérifiez le nom avant de continuer.",
+                                   "Results expanded to all APT packages. Check the name before continuing."))
+        elif self.group == 0:
+            self.context.setText(lang.caption(EXPLANATION[0]))
         self.model.load(rows)
         self.stack.setCurrentIndex(0 if rows else 1)
         if rows:
@@ -724,7 +740,7 @@ class Window(QMainWindow):
             self.list.scrollTo(self.model.index(i), QAbstractItemView.EnsureVisible)
         else:
             self.no_rows.setText(t("Aucun résultat", "No results") if self.search.text() else t("Liste vide", "Empty list"))
-            self.empty_help.setText(t("Essayez un autre terme ou élargissez la recherche à tous les paquets.", "Try another term or expand your search to all packages.")
+            self.empty_help.setText(t("Essayez Projets locaux pour identifier un .deb ou une AppImage.", "Try Local projects to identify a .deb or AppImage.")
                 if self.search.text() else t("Aucun paquet trouvé pour cette catégorie.", "No packages found in this category."))
             if self.group == 6 and not self.data.orphans_known:
                 self.empty_help.setText(t("APT n’a pas pu déterminer les dépendances inutilisées.", "APT could not identify unused dependencies."))

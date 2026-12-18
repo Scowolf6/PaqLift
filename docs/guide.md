@@ -1,19 +1,19 @@
 # Prendre en main PaqLift
 
-PaqLift 6.0 met à jour PaqLift 5, PaqLift 4 et UninstallPro 3. Le paquet conserve le nom technique `uninstallpro` pour que dpkg reconnaisse la mise à jour. Le menu des applications affiche **PaqLift**. L’ancienne commande fonctionne toujours.
+PaqLift 6.1 met à jour PaqLift 6.0, PaqLift 5, PaqLift 4 et UninstallPro 3. Le paquet conserve le nom technique `uninstallpro` pour que dpkg reconnaisse la mise à jour. Le menu des applications affiche **PaqLift**. L’ancienne commande fonctionne toujours.
 
 ## Installation et mise à jour
 
 Fermez l’ancienne fenêtre. Ouvrez un terminal dans le dossier qui contient le fichier téléchargé et vérifiez le plan proposé par APT avant de confirmer.
 
 ~~~bash
-sudo apt install ./PaqLift_6.0.0_all.deb
+sudo apt install ./PaqLift_6.1.0_all.deb
 paqlift --installer-icone
 paqlift --version
 paqlift
 ~~~
 
-La version attendue est **6.0.0**. L’installation peut télécharger les dépendances Qt. Si le menu conserve l’ancien nom, déconnectez puis rouvrez votre session. Lancez l’interface avec votre compte habituel. Une session graphique avec agent polkit est nécessaire pour les modifications.
+La version attendue est **6.1.0**. L’installation peut télécharger les dépendances Qt. Si le menu conserve l’ancien nom, déconnectez puis rouvrez votre session. Lancez l’interface avec votre compte habituel. Une session graphique avec agent polkit est nécessaire pour les modifications.
 
 ### Trouver le lanceur
 
@@ -86,7 +86,7 @@ Le repérage s’appuie sur le nom d’un logiciel retiré et les dossiers direc
 
 **Démarrage** agit uniquement sur des lanceurs XDG de session. Pour un lanceur système, la désactivation crée une préférence personnelle réversible. Le changement s’applique à la connexion suivante. Les services système et certains composants sensibles sont exclus.
 
-**Mises à jour** vérifie la version de PaqLift dans l’index local. Le minuteur systemd est facultatif et désactivé par défaut. Il nécessite une source APT de confiance configurée sur votre machine et des index régulièrement actualisés. Il ne met à niveau que PaqLift. Si vous avez uniquement le fichier .deb, installez chaque nouvelle version avec APT comme indiqué au début de ce guide.
+**Mises à jour** vérifie la version de PaqLift dans l’index local. Le minuteur systemd est facultatif et désactivé par défaut. Il nécessite une source APT de confiance configurée sur votre machine et des index régulièrement actualisés. Il ne met à niveau que PaqLift. Depuis la 6.1, le bouton Vérifier sur GitHub permet aussi une recherche manuelle.
 
 ## Accessibilité
 
@@ -119,4 +119,14 @@ Ouvrez **Préférences** pour choisir le français ou l’anglais, changer le th
 - **Lecture seule inattendue** — vérifiez que vous ouvrez l’application installée depuis le menu et que pkexec ainsi qu’un agent d’authentification sont disponibles.
 - **Raccourcis de lanceur** — les noms et icônes sont lus dans les raccourcis système. Une initiale colorée remplace une icône introuvable. Une seule entrée est présentée par paquet.
 
-Les fichiers AppImage et les programmes installés hors de ces gestionnaires restent hors périmètre.
+Pour les installations manuelles, consultez la rubrique Projets locaux ci-dessous.
+## Retrouver un projet installé par script
+
+1. Ouvrez **Projets locaux**. Cherchez le nom du projet, de la commande ou du chemin. La liste inclut les exécutables de ~/.local/bin, ~/bin, /usr/local/bin et /usr/local/sbin, les projets sous /opt et les lanceurs de bureau. Un fichier repéré peut aussi appartenir à un paquet.
+2. Cliquez sur **Examiner un dossier** et choisissez le dossier source ou celui de compilation. Sélectionnez la ligne de type Projet puis **Examiner la sélection**. PaqLift inspecte aussi le sous-dossier build. Un manifeste CMake est une piste de vérification.
+3. Si vous connaissez le projet et avez vérifié ses sources, choisissez **Désinstaller depuis les sources** puis son Makefile contenant une cible uninstall ou son uninstall.sh compatible Bash. Lisez le chemin, la commande et le fichier avant de confirmer. Le code du projet peut appeler d’autres fichiers et supprimer vos données. La procédure utilise les droits du compte courant et ne permet aucune saisie interactive.
+4. Une installation système effectuée avec sudo peut nécessiter la procédure administrateur de l’auteur. Une installation sans désinstalleur ne peut pas être annulée automatiquement. Après un échec, contrôlez les éventuels changements partiels. Ne relancez pas install.sh pour désinstaller.
+
+Pour un fichier personnel pris en charge, **Examiner la sélection** permet de déplacer le fichier dans la corbeille après confirmation. Un lien déplacé conserve sa cible. Une AppImage peut laisser des données et des raccourcis. Un exécutable isolé ne représente pas forcément toute l’installation.
+
+Pour un paquet Debian, utilisez **Identifier un fichier .deb**. PaqLift lit le nom et l’architecture puis ouvre la simulation APT si le paquet est installé. La recherche Applications élargit ses résultats aux paquets sans lanceur si nécessaire.

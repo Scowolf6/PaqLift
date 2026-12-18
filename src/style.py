@@ -5,7 +5,7 @@ from functools import lru_cache
 from PyQt5.QtCore import Qt, QRectF
 from PyQt5.QtGui import QColor, QIcon, QPainter, QPixmap, QFont
 
-VERSION = "6.0.0"
+VERSION = "6.1.0"
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 if not (ASSETS / "paqlift-128.png").is_file():
     ASSETS = Path("/usr/share/paqlift")

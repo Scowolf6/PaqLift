@@ -2,8 +2,8 @@
   <img src="assets/paqlift-256.png" alt="Icône de PaqLift" width="96">
   <h1>PaqLift</h1>
   <p><strong>Désinstallez vos applications sur Ubuntu et Debian sans saisir de commande.</strong></p>
-  <p>Version 6.0.0 · Logiciel libre · GPL v3 · Python et Qt · Français et anglais</p>
-  <p><a href="https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.0.0/PaqLift_6.0.0_all.deb"><strong>Télécharger le .deb</strong></a> · <a href="distributions/6.0.0/PaqLift_6.0.0_all.deb.sha256">Empreinte SHA-256</a> · <a href="#installation">Installation</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/branches.md">Branches</a> · <a href="CONTRIBUTING.md">Contribuer</a></p>
+  <p>Version 6.1.0 · Logiciel libre · GPL v3 · Python et Qt · Français et anglais</p>
+  <p><a href="https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.1.0/PaqLift_6.1.0_all.deb"><strong>Télécharger le .deb</strong></a> · <a href="distributions/6.1.0/PaqLift_6.1.0_all.deb.sha256">Empreinte SHA-256</a> · <a href="#installation">Installation</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/branches.md">Branches</a> · <a href="CONTRIBUTING.md">Contribuer</a></p>
 </div>
 
 **Une appli à désinstaller, trois paquets à retirer ?** PaqLift affiche ce qu’APT prévoit de retirer avec votre sélection. Vous pouvez examiner chaque ligne, enregistrer le plan ou annuler avant de donner votre autorisation.
@@ -32,18 +32,22 @@ La courbe résume les installations, mises à niveau, retraits et purges du jour
 
 Le premier lancement utilise le thème sombre si aucune préférence n’existe. Cliquez sur le soleil ou la lune pour changer de thème. Les petites fenêtres replient la barre latérale et les cartes se placent en colonne lorsque la largeur le demande.
 
+## Nouveautés de la 6.1
+
+**Projets locaux** repère les installations hors APT et permet de lancer une procédure de désinstallation choisie et vérifiée par l’utilisateur. Consultez [le guide de la 6.1](docs/release-6.1.0.md). La version 6.0 nécessite l’installation du nouveau .deb pour accéder au bouton **Vérifier sur GitHub**.
+
 ## Installation
 
-[Téléchargez PaqLift 6.0.0](https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.0.0/PaqLift_6.0.0_all.deb) et ouvrez le fichier dans l’installateur de paquets de votre distribution. Dans le menu des applications, cherchez **PaqLift**. Pour tester sans modifier votre ordinateur, utilisez le mode *Démonstration*.
+[Téléchargez PaqLift 6.1.0](https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.1.0/PaqLift_6.1.0_all.deb) et ouvrez le fichier dans l’installateur de paquets de votre distribution. Dans le menu des applications, cherchez **PaqLift**. Pour tester sans modifier votre ordinateur, utilisez le mode *Démonstration*.
 
-Pour vérifier le téléchargement, placez [le fichier .sha256](https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.0.0/PaqLift_6.0.0_all.deb.sha256) à côté du paquet. Dans ce dossier, exécutez `sha256sum -c PaqLift_6.0.0_all.deb.sha256`.
+Pour vérifier le téléchargement, placez [le fichier .sha256](https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.1.0/PaqLift_6.1.0_all.deb.sha256) à côté du paquet. Dans ce dossier, exécutez `sha256sum -c PaqLift_6.1.0_all.deb.sha256`.
 
 ### Installation ou mise à jour par APT
 
-Vous pouvez passer directement de **PaqLift 5**, **PaqLift 4** ou **UninstallPro 3** à la version 6. Son paquet Debian conserve le nom `uninstallpro` pour permettre la mise à jour sans désinstallation préalable. Fermez l’ancienne fenêtre, puis ouvrez un terminal dans le dossier contenant le paquet de la version 6.0.0.
+Vous pouvez passer directement de **PaqLift 6.0**, **PaqLift 5**, **PaqLift 4** ou **UninstallPro 3** à la version 6. Son paquet Debian conserve le nom `uninstallpro` pour permettre la mise à jour sans désinstallation préalable. Fermez l’ancienne fenêtre, puis ouvrez un terminal dans le dossier contenant le paquet de la version 6.1.0.
 
 ```bash
-sudo apt install ./PaqLift_6.0.0_all.deb
+sudo apt install ./PaqLift_6.1.0_all.deb
 paqlift --installer-icone
 paqlift
 ```
@@ -52,7 +56,7 @@ paqlift
 
 **Depuis le ZIP Git** — Ouvrez un terminal dans le dossier extrait et lancez `sh ./installer.sh`. Le script vérifie l’empreinte du paquet, invoque APT, prépare l’icône dans votre session et ouvre PaqLift. N’utilisez `sudo` que pour la commande APT.
 
-Pour construire le paquet depuis le dépôt, exécutez `./construire-deb.sh` puis `sudo apt install ./dist/PaqLift_6.0.0_all.deb`. La construction fonctionne sans privilèges. APT installe les dépendances nécessaires à l’interface.
+Pour construire le paquet depuis le dépôt, exécutez `./construire-deb.sh` puis `sudo apt install ./dist/PaqLift_6.1.0_all.deb`. La construction fonctionne sans privilèges. APT installe les dépendances nécessaires à l’interface.
 
 | Pour… | Lancer |
 | --- | --- |
@@ -115,7 +119,7 @@ Utilisez **Alt + 0** pour revenir au tableau de bord, **Ctrl + F** pour chercher
 
 ## Périmètre et précautions
 
-- La fenêtre principale regroupe les paquets APT et dpkg. Les outils Snap et Flatpak sont facultatifs. Les fichiers AppImage et installations manuelles sont hors périmètre.
+- La fenêtre principale regroupe les paquets APT et dpkg. Les outils Snap et Flatpak sont facultatifs. Les installations manuelles et AppImage sont accessibles dans **Projets locaux**.
 - Seul APT propose une simulation des dépendances. Snap et Flatpak affichent la cible, la source et les avertissements propres à leur format.
 - Une réinstallation récupère la version proposée par le gestionnaire. Elle ne restaure ni la version initiale ni vos fichiers.
 - Les raccourcis et les icônes dépendent du bureau installé. Une marque APT « manuel » peut venir de l’installation d’Ubuntu.
@@ -141,4 +145,4 @@ Le code lancé depuis les sources reste en lecture seule. La suite de tests incl
 
 PaqLift est distribué sous [GNU GPL version 3](LICENSE). Les icônes des logiciels visibles dans les captures proviennent du thème du bureau. Le paquet ne redistribue pas ces icônes tierces.
 
-Projet de [**Scowolf**](https://github.com/Scowolf6). Consultez les [notes de version](docs/release-6.0.0.md), l’[historique](CHANGELOG.md) et les [consignes de sécurité](SECURITY.md).
+Projet de [**Scowolf**](https://github.com/Scowolf6). Consultez les [notes de version](docs/release-6.1.0.md), l’[historique](CHANGELOG.md) et les [consignes de sécurité](SECURITY.md).
