@@ -3,7 +3,7 @@
   <h1>PaqLift</h1>
   <p><strong>Désinstallez vos applications sur Ubuntu et Debian sans saisir de commande.</strong></p>
   <p>Version 6.0.0 · Logiciel libre · GPL v3 · Python et Qt · Français et anglais</p>
-  <p><a href="https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.0.0/PaqLift_6.0.0_all.deb"><strong>Télécharger le .deb</strong></a> · <a href="distributions/6.0.0/PaqLift_6.0.0_all.deb.sha256">Empreinte SHA-256</a> · <a href="#installation">Installation</a> · <a href="docs/guide.md">Guide</a> · <a href="CONTRIBUTING.md">Contribuer</a></p>
+  <p><a href="https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.0.0/PaqLift_6.0.0_all.deb"><strong>Télécharger le .deb</strong></a> · <a href="distributions/6.0.0/PaqLift_6.0.0_all.deb.sha256">Empreinte SHA-256</a> · <a href="#installation">Installation</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/branches.md">Branches</a> · <a href="CONTRIBUTING.md">Contribuer</a></p>
 </div>
 
 **Une appli à désinstaller, trois paquets à retirer ?** PaqLift affiche ce qu’APT prévoit de retirer avec votre sélection. Vous pouvez examiner chaque ligne, enregistrer le plan ou annuler avant de donner votre autorisation.
@@ -123,6 +123,8 @@ Utilisez **Alt + 0** pour revenir au tableau de bord, **Ctrl + F** pour chercher
 - Un changement de plan ou la présence de certains composants sensibles bloque l’opération. Sauvegardez vos données importantes avant de désinstaller. Un export CSV ne permet pas de restaurer le système.
 
 ## Développement
+
+Retrouvez [les branches par fonctionnalité](docs/branches.md) pour passer du code d’une fonctionnalité à ses tests. Les contributions partent de [`develop`](https://github.com/Scowolf6/PaqLift/tree/develop). La branche `main` reste la référence stable.
 
 ```bash
 sudo apt install python3 python3-pyqt5 libqt5svg5 dpkg-dev desktop-file-utils python3-gi libglib2.0-bin
