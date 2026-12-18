@@ -132,6 +132,17 @@ class Interface(unittest.TestCase):
             self.assertEqual(rows[1][1], "blender")
             self.assertTrue(rows[1][-1].startswith("'="))
 
+    def test_recent_order_is_available_on_narrow_windows(self):
+        self.w.resize(490, 610)
+        APP.processEvents()
+        self.assertTrue(self.w.sort_button.isVisible())
+        self.w.sorter.setCurrentIndex(3)
+        self.assertEqual(self.w.list.currentIndex().row(), 0)
+        self.assertIn("récemment", self.w.sort_button.accessibleName())
+        self.assertIsNone(self.w.model.rows[-1].installed)
+        self.w.sorter.setCurrentIndex(4)
+        self.assertEqual(self.w.current().installed, min(x.installed for x in self.w.model.rows if x.installed))
+
     def test_rapid_navigation(self):
         for i in range(8):
             self.w.activate_group(i)
@@ -139,3 +150,44 @@ class Interface(unittest.TestCase):
         QTest.qWait(200)
         self.assertIsNone(self.w.anim)
         self.assertEqual(self.w.group, 7)
+
+    def test_personal_launcher_is_searchable_but_never_an_apt_target(self):
+        from localapps import attach
+        root = Path(self.temp.name)
+        menu = root / "applications"
+        menu.mkdir()
+        (menu/"my-tool.desktop").write_text("[Desktop Entry]\nType=Application\nName=Mon outil\nExec=false\n")
+        data = self.w.data
+        data.demo = False
+        attach(data, root)
+        self.w.filter_rows(first=True)
+        self.w.model.mark_all()
+        self.assertEqual(len(self.w.model.marked), 8)
+        self.assertTrue(self.w.model.marked.issubset(data.entries))
+        self.w.search.setText("mon outil")
+        self.w.filter_rows()
+        self.assertFalse(self.w.model.marked)
+        self.assertTrue(self.w.current().local)
+        self.assertFalse(self.w.all.isEnabled())
+        self.assertTrue(self.w.detail.purge.isHidden())
+        index = self.w.model.index(0)
+        self.assertFalse(self.w.model.flags(index) & Qt.ItemIsUserCheckable)
+        self.assertFalse(self.w.model.setData(index, Qt.Checked, Qt.CheckStateRole))
+        self.w.search_all()
+        self.w.search.setText("mon outil")
+        self.w.filter_rows()
+        self.assertEqual(self.w.current().name, "Mon outil")
+        with patch("paqlift.simulate") as simulate_apt, patch("paqlift.message") as info:
+            self.w.preview(False)
+            info.assert_called_once()
+            simulate_apt.assert_not_called()
+
+    def test_recent_sort_survives_refresh_and_is_specific_to_applications(self):
+        self.w.sorter.setCurrentIndex(3)
+        self.w.activate_group(1)
+        self.assertEqual(self.w.sorter.currentIndex(), 0)
+        self.w.activate_group(0)
+        self.w.loaded(self.w.data)
+        self.assertEqual(self.w.sorter.currentIndex(), 3)
+        self.assertEqual(self.w.list.currentIndex().row(), 0)
+        self.assertEqual(self.prefs.value("sort/0", type=int), 3)

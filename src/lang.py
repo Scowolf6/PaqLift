@@ -12,7 +12,7 @@ def t(fr, en):
 
 
 _CAPTIONS = {
-    'Paquets qui fournissent un raccourci dans le menu des applications.': 'Packages that provide an application menu shortcut.',
+    'Applications APT et lanceurs personnels. Le signe ≈ indique une date estimée.': 'APT apps and personal launchers. The ≈ symbol indicates an estimated date.',
     'Ensemble des paquets installés, y compris les dépendances.': 'All installed packages, including dependencies.',
     'Paquets qui occupent au moins 50 Mio chacun.': 'Packages taking up at least 50 MiB each.',
     'Paquets marqués comme manuels par APT, y compris certains logiciels préinstallés.': 'Packages marked as manual by APT, including some preinstalled software.',

@@ -5,10 +5,14 @@ import re
 import shlex
 import stat
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import datetime
 from pathlib import Path
+from typing import Optional
 
-from catalogue import ReadError, VALID, fold
+import localapps
+
+from catalogue import Package, ReadError, VALID, fold
 from lang import t
 
 
@@ -18,6 +22,9 @@ class Project:
     kind: str
     target: str
     stamp: tuple = ()
+    installed: Optional[datetime] = None
+    estimated: bool = False
+    application: Optional[Package] = None
 
 
 def fingerprint(path, personal=True, link=False):
@@ -54,15 +61,22 @@ def instructions(root):
 
 
 def inventory(data, home=None, extra=(), system=Path("/")):
+    root = localapps.data_home(home)
     home = home or Path.home()
-    rows = [Project(p.name, "APT", p.key) for p in data.entries.values()
+    rows = [Project(p.name, "APT", p.key, installed=p.installed) for p in data.entries.values()
             if not p.residual and not p.app and p.manual is not False]
+    personal_apps = list(localapps.applications(root))
+    own_launchers = {p.local.launcher for p in personal_apps}
+    for app in personal_apps:
+        name = app.name + (" · " + app.version if app.local.installation else "")
+        rows.append(Project(name, t("Locale", "Local"), str(app.local.launcher),
+                            installed=app.installed, estimated=True, application=app))
     personal_bins = {home / "bin", home / ".local/bin"}
     bins = personal_bins | {system / "usr/local/bin", system / "usr/local/sbin"}
     roots = {system / "opt", home / ".local/opt", home / "opt", home / "Applications",
-             system / "usr/local/lib", system / "usr/local/share", home / ".local/share"}
+             system / "usr/local/lib", system / "usr/local/share", home / ".local/share", root}
     folders = bins | roots | {home / name for name in ("AppImages", "Downloads",
-                          "Téléchargements", ".local/share/applications")}
+                          "Téléchargements")}
     folders.update([system / "usr/local/share/applications", system / "usr/share/applications"])
     folders.update(extra)
     for folder in sorted(folders):
@@ -73,6 +87,8 @@ def inventory(data, home=None, extra=(), system=Path("/")):
                 rows.append(Project(folder.name, "Projet", str(folder)))
             for path in folder.iterdir():
                 try:
+                    if path in own_launchers:
+                        continue
                     ext = path.suffix.lower()
                     if path.is_symlink():
                         if folder in bins:
@@ -108,6 +124,13 @@ def inventory(data, home=None, extra=(), system=Path("/")):
                     continue
         except OSError:
             continue
+    for i, item in enumerate(rows):
+        # La date d'un dossier varie dès qu'un fichier est ajouté ou retiré.
+        if item.stamp and 0 < item.stamp[3] <= datetime.now().timestamp()*1e9:
+            try:
+                rows[i] = replace(item, installed=datetime.fromtimestamp(item.stamp[3]/1e9), estimated=True)
+            except (OverflowError, OSError, ValueError):
+                pass
     return sorted(rows, key=lambda p: (p.kind == "APT", fold(p.title)))
 
 

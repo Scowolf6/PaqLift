@@ -5,6 +5,7 @@ from PyQt5.QtWidgets import (QLabel, QFrame, QPushButton, QHBoxLayout, QVBoxLayo
                              QStyledItemDelegate, QScrollArea, QSizePolicy)
 
 from lang import t
+from chronology import date_text
 from catalogue import size
 from style import glyph, app_pixmap
 
@@ -156,7 +157,10 @@ class PackageModel(QAbstractListModel):
         return 0 if parent is not None and parent.isValid() else len(self.rows)
 
     def flags(self, idx):
-        return super().flags(idx) | Qt.ItemIsUserCheckable if idx.isValid() else Qt.NoItemFlags
+        if not idx.isValid() or idx.row() >= len(self.rows):
+            return Qt.NoItemFlags
+        flags = super().flags(idx)
+        return flags if self.rows[idx.row()].local else flags | Qt.ItemIsUserCheckable
 
     def data(self, idx, role=Qt.DisplayRole):
         if not idx.isValid() or not 0 <= idx.row() < len(self.rows):
@@ -164,18 +168,26 @@ class PackageModel(QAbstractListModel):
         p = self.rows[idx.row()]
         if role == Qt.DisplayRole:
             return p.name
+        if p.local and role == Qt.CheckStateRole:
+            return None
+        if p.local and role == Qt.AccessibleTextRole:
+            return ", ".join([p.name, p.flag, p.version, date_text(p), size(p.kib)])
+        if p.local and role == Qt.AccessibleDescriptionRole:
+            return p.reason
         if role == Qt.CheckStateRole:
             return Qt.Checked if p.key in self.marked else Qt.Unchecked
         if role == Qt.AccessibleTextRole:
-            return ", ".join([p.name, p.key, size(p.kib), p.flag,
+            return ", ".join([p.name, p.key, size(p.kib), p.flag, date_text(p),
                                t("coché", "checked") if p.key in self.marked else t("non coché", "unchecked")])
         if role == Qt.AccessibleDescriptionRole:
             return p.summary + t(" Espace pour cocher.", " Space to check.")
         if role == Qt.ToolTipRole:
-            return p.name + "\n" + p.key + "  ·  " + p.version + "\n" + p.summary
+            return p.name + "\n" + p.key + "  ·  " + p.version + "\n" + date_text(p) + "\n" + p.summary
 
     def setData(self, idx, value, role=Qt.EditRole):
         if not idx.isValid() or role != Qt.CheckStateRole:
+            return False
+        if idx.row() >= len(self.rows) or self.rows[idx.row()].local:
             return False
         key = self.rows[idx.row()].key
         if value == Qt.Checked:
@@ -190,7 +202,7 @@ class PackageModel(QAbstractListModel):
         if clear:
             self.marked.clear()
         else:
-            self.marked.update(p.key for p in self.rows)
+            self.marked.update(p.key for p in self.rows if not p.local)
         if self.rows:
             self.dataChanged.emit(self.index(0), self.index(len(self.rows)-1))
         self.changed.emit()
@@ -233,11 +245,14 @@ class PackageDelegate(QStyledItemDelegate):
         painter.drawLine(left+16, r.bottom(), right-16, r.bottom())
         s = round(17*z)
         check = QRect(left+round(17*z), cy-s//2, s, s)
-        painter.setPen(QPen(QColor(color["active" if marked else "border"]), 1.45))
-        painter.setBrush(QColor(color["active" if marked else "surface"]))
-        painter.drawRoundedRect(check, 4, 4)
-        if marked:
-            painter.drawPixmap(check, glyph("check", "#ffffff", s))
+        if p.local:
+            painter.drawPixmap(check, glyph("grid", color["accent"], s))
+        else:
+            painter.setPen(QPen(QColor(color["active" if marked else "border"]), 1.45))
+            painter.setBrush(QColor(color["active" if marked else "surface"]))
+            painter.drawRoundedRect(check, 4, 4)
+            if marked:
+                painter.drawPixmap(check, glyph("check", "#ffffff", s))
         x = left+round(51*z)
         if r.width() >= 325*z:
             sz = round(36*z)
@@ -259,8 +274,12 @@ class PackageDelegate(QStyledItemDelegate):
         amount = size(p.kib)
         width = round(95*z) if r.width() >= 290*z else 0
         avail = right-x-width-round(18*z)
+        if p.local:
+            meta = t("Application locale", "Local app") + ("  ·  " + p.version if p.version != "—" else "")
         if p.safeguard:
             meta = t("Protégé  ·  ", "Protected  ·  ") + meta
+        if self.win.sorter.currentIndex() in (3, 4):
+            meta = date_text(p, short=True) + "  ·  " + meta
         draw(p.name, x, cy-round(10*z), avail, 15, "text", True)
         if width:
             draw(amount, right-width-round(18*z), cy, width, 13, "quiet", False, Qt.AlignRight)

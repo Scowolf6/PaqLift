@@ -2,8 +2,8 @@
   <img src="assets/paqlift-256.png" alt="Icône de PaqLift" width="96">
   <h1>PaqLift</h1>
   <p><strong>Désinstallez vos applications sur Ubuntu et Debian sans saisir de commande.</strong></p>
-  <p>Version 6.1.0 · Logiciel libre · GPL v3 · Python et Qt · Français et anglais</p>
-  <p><a href="https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.1.0/PaqLift_6.1.0_all.deb"><strong>Télécharger le .deb</strong></a> · <a href="distributions/6.1.0/PaqLift_6.1.0_all.deb.sha256">Empreinte SHA-256</a> · <a href="#installation">Installation</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/branches.md">Branches</a> · <a href="CONTRIBUTING.md">Contribuer</a></p>
+  <p>Version 6.2.0 · Logiciel libre · GPL v3 · Python et Qt · Français et anglais</p>
+  <p><a href="https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.2.0/PaqLift_6.2.0_all.deb"><strong>Télécharger le .deb</strong></a> · <a href="distributions/6.2.0/PaqLift_6.2.0_all.deb.sha256">Empreinte SHA-256</a> · <a href="#installation">Installation</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/branches.md">Branches</a> · <a href="CONTRIBUTING.md">Contribuer</a></p>
 </div>
 
 **Une appli à désinstaller, trois paquets à retirer ?** PaqLift affiche ce qu’APT prévoit de retirer avec votre sélection. Vous pouvez examiner chaque ligne, enregistrer le plan ou annuler avant de donner votre autorisation.
@@ -22,9 +22,9 @@ Dans l’exemple fictif, le retrait de Blender entraînerait celui de deux exten
 
 ## Le tableau de bord
 
-Le tableau de bord réunit le nombre d’applications APT, les paquets installés, les dépendances proposées au nettoyage, les applications les plus volumineuses et l’occupation du disque système. Cliquez sur une carte pour ouvrir la liste correspondante. Aucune carte ne lance de suppression.
+Le tableau de bord réunit le nombre d’applications détectées, les paquets installés, les dépendances proposées au nettoyage, les applications les plus volumineuses et l’occupation du disque système. Cliquez sur une carte pour ouvrir la liste correspondante. Aucune carte ne lance de suppression.
 
-La courbe résume les installations, mises à niveau, retraits et purges du journal local de dpkg sur **7, 30 ou 90 jours**. Passez la souris sur un point ou utilisez les flèches du clavier. Les points des trois cartes représentent la proportion de paquets du groupe. Les jours sans historique disponible restent distincts des jours sans opération.
+La courbe résume les installations, mises à niveau, retraits et purges du journal local de dpkg sur **7, 30 ou 90 jours**. Passez la souris sur un point ou utilisez les flèches du clavier. Les points des trois cartes représentent la proportion d’éléments du groupe. Les jours sans historique disponible restent distincts des jours sans opération.
 
 | Mode clair | Fenêtre compacte de 736 × 590 |
 | :---: | :---: |
@@ -32,22 +32,26 @@ La courbe résume les installations, mises à niveau, retraits et purges du jour
 
 Le premier lancement utilise le thème sombre si aucune préférence n’existe. Cliquez sur le soleil ou la lune pour changer de thème. Les petites fenêtres replient la barre latérale et les cartes se placent en colonne lorsque la largeur le demande.
 
-## Nouveautés de la 6.1
+## Nouveautés de la 6.2
 
-**Projets locaux** repère les installations hors APT et permet de lancer une procédure de désinstallation choisie et vérifiée par l’utilisateur. Consultez [le guide de la 6.1](docs/release-6.1.0.md). La version 6.0 nécessite l’installation du nouveau .deb pour accéder au bouton **Vérifier sur GitHub**.
+- **Applications** réunit les logiciels APT et les raccourcis personnels. Tapez le nom du logiciel avec **Ctrl + K** pour le retrouver.
+- **Installés récemment** et **Plus anciens** classent vos logiciels par date. Le signe **≈** indique une estimation. Le classement reste mémorisé.
+- La fiche de **CyberBot** reconnaît le reçu d’installation Linux. Vous pouvez consulter les fichiers avant tout retrait. Les fichiers modifiés et le profil sont conservés.
+
+Depuis PaqLift 6.1, ouvrez **Mises à jour → Vérifier sur GitHub → Télécharger** puis confirmez dans l’installateur Ubuntu. Consultez le [guide de la version 6.2](docs/release-6.2.0.md) pour les autres cas.
 
 ## Installation
 
-[Téléchargez PaqLift 6.1.0](https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.1.0/PaqLift_6.1.0_all.deb) et ouvrez le fichier dans l’installateur de paquets de votre distribution. Dans le menu des applications, cherchez **PaqLift**. Pour tester sans modifier votre ordinateur, utilisez le mode *Démonstration*.
+[Téléchargez PaqLift 6.2.0](https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.2.0/PaqLift_6.2.0_all.deb) et ouvrez le fichier dans l’installateur de paquets de votre distribution. Dans le menu des applications, cherchez **PaqLift**. Pour tester sans modifier votre ordinateur, utilisez le mode *Démonstration*.
 
-Pour vérifier le téléchargement, placez [le fichier .sha256](https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.1.0/PaqLift_6.1.0_all.deb.sha256) à côté du paquet. Dans ce dossier, exécutez `sha256sum -c PaqLift_6.1.0_all.deb.sha256`.
+Pour vérifier le téléchargement, placez [le fichier .sha256](https://github.com/Scowolf6/PaqLift/raw/refs/heads/main/distributions/6.2.0/PaqLift_6.2.0_all.deb.sha256) à côté du paquet. Dans ce dossier, exécutez `sha256sum -c PaqLift_6.2.0_all.deb.sha256`.
 
 ### Installation ou mise à jour par APT
 
-Vous pouvez passer directement de **PaqLift 6.0**, **PaqLift 5**, **PaqLift 4** ou **UninstallPro 3** à la version 6. Son paquet Debian conserve le nom `uninstallpro` pour permettre la mise à jour sans désinstallation préalable. Fermez l’ancienne fenêtre, puis ouvrez un terminal dans le dossier contenant le paquet de la version 6.1.0.
+Vous pouvez passer directement de **PaqLift 6.1**, **PaqLift 6.0**, **PaqLift 5**, **PaqLift 4** ou **UninstallPro 3** à la version 6. Son paquet Debian conserve le nom `uninstallpro` pour permettre la mise à jour sans désinstallation préalable. Fermez l’ancienne fenêtre, puis ouvrez un terminal dans le dossier contenant le paquet de la version 6.2.0.
 
 ```bash
-sudo apt install ./PaqLift_6.1.0_all.deb
+sudo apt install ./PaqLift_6.2.0_all.deb
 paqlift --installer-icone
 paqlift
 ```
@@ -56,7 +60,7 @@ paqlift
 
 **Depuis le ZIP Git** — Ouvrez un terminal dans le dossier extrait et lancez `sh ./installer.sh`. Le script vérifie l’empreinte du paquet, invoque APT, prépare l’icône dans votre session et ouvre PaqLift. N’utilisez `sudo` que pour la commande APT.
 
-Pour construire le paquet depuis le dépôt, exécutez `./construire-deb.sh` puis `sudo apt install ./dist/PaqLift_6.1.0_all.deb`. La construction fonctionne sans privilèges. APT installe les dépendances nécessaires à l’interface.
+Pour construire le paquet depuis le dépôt, exécutez `./construire-deb.sh` puis `sudo apt install ./dist/PaqLift_6.2.0_all.deb`. La construction fonctionne sans privilèges. APT installe les dépendances nécessaires à l’interface.
 
 | Pour… | Lancer |
 | --- | --- |
@@ -69,7 +73,7 @@ Pour construire le paquet depuis le dépôt, exécutez `./construire-deb.sh` pui
 | Choisir la langue | `paqlift --lang en` ou `paqlift --lang fr` |
 | Simuler puis, si souhaité, autoriser une opération | `paqlift` |
 
-Lancez PaqLift depuis votre session habituelle. L’interface n’a pas besoin de privilèges administrateur. Les opérations réelles exigent la version installée et un agent graphique polkit.
+Lancez PaqLift depuis votre session habituelle. L’interface n’a pas besoin de privilèges administrateur. Les modifications exigent la version installée. Les opérations système passent par polkit.
 
 ## Les outils
 
@@ -85,7 +89,8 @@ Ouvrez **Tous les outils** avec **Ctrl + T**.
 | Dossiers restants | Repérer les noms de dossiers correspondant à d’anciens logiciels et ouvrir leur emplacement. |
 | Peu utilisés | Examiner le dernier indice d’activité sur 30, 60, 90 ou 180 jours. Les cas sans données restent inconnus. |
 | Démarrage | Désactiver ou réactiver un lanceur XDG pour votre compte. |
-| Mises à jour | Vérifier PaqLift dans l’index APT local et activer, si souhaité, le contrôle quotidien. |
+| Projets locaux | Classer les projets par date ou par nom et consulter les pistes de désinstallation. |
+| Mises à jour | Rechercher une version sur GitHub ou dans l’index APT local. Le contrôle quotidien utilise APT. |
 | Icône du bureau | Créer ou réparer le raccourci personnel. |
 
 | Applications hors APT | Historique des opérations |
@@ -98,7 +103,7 @@ Les captures et l’animation utilisent des données fictives. Les commandes de 
 
 ![Liste des applications APT, tri, sélection et fiche de Blender](docs/captures/applications.png)
 
-1. **Retrouvez le bon paquet.** Ouvrez *Applications* ou *Paquets APT*. Utilisez **Ctrl + K** pour chercher dans tous les paquets. Les catégories sont regroupées dans la liste déroulante.
+1. **Retrouvez le bon paquet.** Ouvrez *Applications* ou *Paquets APT*. Utilisez **Ctrl + K** pour chercher dans tous les paquets et les lanceurs personnels. Les catégories sont regroupées dans la liste déroulante.
 2. **Comparez les tailles.** Triez par volume et consultez la part de chaque logiciel dans le total installé connu.
 3. **Examinez l’impact.** Cochez un ou plusieurs paquets. Simulez un retrait simple ou une purge. Les retraits supplémentaires sont signalés séparément.
 4. **Décidez en connaissance de cause.** Enregistrez le plan ou annulez. Si vous confirmez, PaqLift recalcule le plan et compare les opérations avant l’appel à dpkg.
@@ -119,7 +124,7 @@ Utilisez **Alt + 0** pour revenir au tableau de bord, **Ctrl + F** pour chercher
 
 ## Périmètre et précautions
 
-- La fenêtre principale regroupe les paquets APT et dpkg. Les outils Snap et Flatpak sont facultatifs. Les installations manuelles et AppImage sont accessibles dans **Projets locaux**.
+- La fenêtre principale regroupe les paquets APT et les applications du menu personnel. Les outils Snap et Flatpak sont facultatifs. Les installations manuelles et AppImage sont accessibles dans **Projets locaux**.
 - Seul APT propose une simulation des dépendances. Snap et Flatpak affichent la cible, la source et les avertissements propres à leur format.
 - Une réinstallation récupère la version proposée par le gestionnaire. Elle ne restaure ni la version initiale ni vos fichiers.
 - Les raccourcis et les icônes dépendent du bureau installé. Une marque APT « manuel » peut venir de l’installation d’Ubuntu.
@@ -145,4 +150,4 @@ Le code lancé depuis les sources reste en lecture seule. La suite de tests incl
 
 PaqLift est distribué sous [GNU GPL version 3](LICENSE). Les icônes des logiciels visibles dans les captures proviennent du thème du bureau. Le paquet ne redistribue pas ces icônes tierces.
 
-Projet de [**Scowolf**](https://github.com/Scowolf6). Consultez les [notes de version](docs/release-6.1.0.md), l’[historique](CHANGELOG.md) et les [consignes de sécurité](SECURITY.md).
+Projet de [**Scowolf**](https://github.com/Scowolf6). Consultez les [notes de version](docs/release-6.2.0.md), l’[historique](CHANGELOG.md) et les [consignes de sécurité](SECURITY.md).

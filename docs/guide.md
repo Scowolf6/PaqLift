@@ -1,19 +1,21 @@
 # Prendre en main PaqLift
 
-PaqLift 6.1 met à jour PaqLift 6.0, PaqLift 5, PaqLift 4 et UninstallPro 3. Le paquet conserve le nom technique `uninstallpro` pour que dpkg reconnaisse la mise à jour. Le menu des applications affiche **PaqLift**. L’ancienne commande fonctionne toujours.
+PaqLift 6.2 met à jour PaqLift 6.1, PaqLift 6.0, PaqLift 5, PaqLift 4 et UninstallPro 3. Le paquet conserve le nom technique `uninstallpro` pour que dpkg reconnaisse la mise à jour. Le menu des applications affiche **PaqLift**. L’ancienne commande fonctionne toujours.
 
 ## Installation et mise à jour
 
-Fermez l’ancienne fenêtre. Ouvrez un terminal dans le dossier qui contient le fichier téléchargé et vérifiez le plan proposé par APT avant de confirmer.
+Depuis PaqLift 6.1, ouvrez **Mises à jour → Vérifier sur GitHub → Télécharger**. Confirmez dans l’installateur Ubuntu puis fermez et rouvrez PaqLift.
+
+Pour une installation par APT, fermez l’ancienne fenêtre. Ouvrez un terminal dans le dossier qui contient le fichier téléchargé et vérifiez le plan proposé par APT avant de confirmer.
 
 ~~~bash
-sudo apt install ./PaqLift_6.1.0_all.deb
+sudo apt install ./PaqLift_6.2.0_all.deb
 paqlift --installer-icone
 paqlift --version
 paqlift
 ~~~
 
-La version attendue est **6.1.0**. L’installation peut télécharger les dépendances Qt. Si le menu conserve l’ancien nom, déconnectez puis rouvrez votre session. Lancez l’interface avec votre compte habituel. Une session graphique avec agent polkit est nécessaire pour les modifications.
+La version attendue est **6.2.0**. L’installation peut télécharger les dépendances Qt. Si le menu conserve l’ancien nom, déconnectez puis rouvrez votre session. Lancez l’interface avec votre compte habituel. Les modifications système nécessitent une session graphique avec un agent polkit.
 
 ### Trouver le lanceur
 
@@ -25,7 +27,7 @@ La version attendue est **6.1.0**. L’installation peut télécharger les dépe
 
 ## Lire le tableau de bord
 
-Le tableau de bord est la page de démarrage. Les cartes du haut sont des raccourcis vers les listes APT. Chaque point représente environ un quarantième du nombre de paquets installés. Le nombre et la taille sont aussi écrits en toutes lettres ou en chiffres. Les dépendances proposées par APT exigent une vérification.
+Le tableau de bord est la page de démarrage. Les cartes du haut ouvrent les listes du catalogue. La carte Applications inclut les lanceurs du compte. Le nombre et la taille sont aussi écrits en toutes lettres ou en chiffres. Les dépendances proposées par APT exigent une vérification.
 
 - Sélectionnez **7 j**, **30 j** ou **90 j** pour modifier la courbe. Survolez-la ou cliquez sur une date puis utilisez les flèches. Les touches Début et Fin accèdent aux deux extrémités.
 - Les opérations correspondent aux lignes d’installation, de mise à niveau, de retrait et de purge des fichiers locaux `dpkg.log` et de leurs rotations lisibles. Une commande concernant plusieurs paquets peut produire plusieurs opérations. Les événements Snap et Flatpak sont exclus du tracé.
@@ -41,7 +43,19 @@ Le thème sombre est proposé par défaut. Une préférence précédente reste p
 - **Lecture seule** avec `paqlift --lecture-seule`. Consultez vos paquets réels et simulez un retrait. Les actions administratives sont indisponibles.
 - **Mode normal** avec `paqlift`. Seule la version installée propose de valider une opération. Polkit gère l’authentification.
 
-## Examiner un retrait
+## Classer les installations
+
+Dans **Applications** ou **Paquets APT**, choisissez **Installés récemment** ou **Plus anciens** à droite de la recherche. Sur une petite fenêtre, utilisez le bouton de tri. Les deux vues mémorisent leur propre classement. Vous pouvez aussi trier par nom, par nom de paquet ou par taille.
+
+Une mise à niveau APT conserve la date d’installation lue dans les journaux dpkg. Pour un logiciel local, **≈** indique une date estimée à partir du reçu ou du fichier. Les dates inconnues arrivent en fin de classement. **Projets locaux** affiche d’abord les installations récentes.
+
+## Chercher un logiciel du menu personnel
+
+Appuyez sur **Ctrl + K** puis saisissez son nom. **Applications** inclut les raccourcis du dossier `$XDG_DATA_HOME/applications`, par défaut `~/.local/share/applications`. Appuyez sur **F5** après une installation. Une fiche limitée à **Voir le lanceur** indique que PaqLift ne connaît pas tous les fichiers du logiciel. Consultez alors **Projets locaux**.
+
+Pour **CyberBot** installé sous Linux, ouvrez la fiche de la version voulue et vérifiez la mention **Reçu local**. Fermez CyberBot, cliquez sur **Examiner le retrait** et relisez la liste. Cochez la confirmation puis choisissez **Désinstaller CyberBot** uniquement si vous souhaitez le retirer définitivement. Le retrait vérifie les empreintes du reçu, sans exécuter le désinstalleur du projet. Il conserve le profil personnel, les fichiers modifiés et ceux qui ne figurent pas dans le reçu. Un raccourci modifié est conservé.
+
+## Examiner un retrait APT
 
 1. Ouvrez **Applications** ou **Paquets APT**. La liste déroulante contient les filtres, notamment les paquets manuels, les bibliothèques et les composants système. La commande `paqlift --catalogue` accède directement à la liste. La recherche porte sur la catégorie active et ignore les accents.
 2. Ouvrez la fiche avec **Entrée**. Pour un retrait groupé, cochez chaque paquet. Les coches ont priorité sur la ligne surlignée. Un filtre peut en masquer certaines. **Voir la sélection** permet de les relire. Changer de catégorie les réinitialise.
@@ -62,7 +76,7 @@ Ouvrez **Nettoyage** et utilisez la liste déroulante à côté de la recherche.
 
 ## Tous les outils
 
-Utilisez **Ctrl + T** ou `paqlift --outils`. Sur un écran étroit, choisissez la page dans la liste déroulante. Le bouton d’actualisation relit les données de l’outil. F5 dans la fenêtre principale relit le catalogue APT.
+Utilisez **Ctrl + T** ou `paqlift --outils`. Sur un écran étroit, choisissez la page dans la liste déroulante. Le bouton d’actualisation relit les données de l’outil. F5 dans la fenêtre principale relit les paquets et les applications du compte.
 
 ### Stockage et formats d’application
 
@@ -96,14 +110,14 @@ Ouvrez **Préférences** pour choisir le français ou l’anglais, changer le th
 | --- | --- |
 | Tab / Maj + Tab | Parcourir les commandes |
 | Alt + 0 | Tableau de bord |
-| Ctrl + K | Chercher dans tous les paquets APT |
+| Ctrl + K | Chercher dans les paquets APT et les applications locales |
 | Ctrl + F | Chercher dans la catégorie active |
 | Flèches gauche et droite sur la courbe | Consulter les jours successifs |
 | Ctrl + T | Ouvrir les outils |
 | Alt + 1 à 8 | Ouvrir une catégorie |
 | Ctrl + M | Replier ou déployer la barre latérale |
 | Flèches / Espace | Parcourir et cocher |
-| Ctrl + A dans la liste | Cocher les résultats |
+| Ctrl + A dans la liste | Cocher les résultats APT |
 | Entrée / Ctrl + Entrée | Ouvrir les détails / simuler |
 | Échap | Fermer le dialogue, vider la recherche ou décocher |
 | F5 / Ctrl + E | Actualiser / exporter les résultats |
@@ -120,6 +134,7 @@ Ouvrez **Préférences** pour choisir le français ou l’anglais, changer le th
 - **Raccourcis de lanceur** — les noms et icônes sont lus dans les raccourcis système. Une initiale colorée remplace une icône introuvable. Une seule entrée est présentée par paquet.
 
 Pour les installations manuelles, consultez la rubrique Projets locaux ci-dessous.
+
 ## Retrouver un projet installé par script
 
 1. Ouvrez **Projets locaux**. Cherchez le nom du projet, de la commande ou du chemin. La liste inclut les exécutables de ~/.local/bin, ~/bin, /usr/local/bin et /usr/local/sbin, les projets sous /opt et les lanceurs de bureau. Un fichier repéré peut aussi appartenir à un paquet.
